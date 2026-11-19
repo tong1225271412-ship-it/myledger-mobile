@@ -1,4 +1,4 @@
-/* VASCONTA V0.1.7 · 自由周期分析。只读交易数据，不写入交易/同步队列。 */
+/* VASCONTA V0.1.7.1 · 自由周期分析 + iPhone 日期布局修正。只读交易数据。 */
 (()=>{
 'use strict';
 const get = id => document.getElementById(id);
@@ -239,6 +239,9 @@ function saveCustomRange(){
 function syncCustomFields(){
   get('analyticsStartDate').value=iso(customFrom);
   get('analyticsEndDate').value=iso(customTo);
+  const visibleDate=date=>`${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日`;
+  get('analyticsStartDateText').textContent=visibleDate(customFrom);
+  get('analyticsEndDateText').textContent=visibleDate(customTo);
 }
 function updateCustomRange(field){
   const input=get(field==='from'?'analyticsStartDate':'analyticsEndDate');

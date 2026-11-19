@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <link rel="icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=0.1.7">
+  <link rel="stylesheet" href="./style.css?v=0.1.7.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
-  <title>VASCONTA · 瓦斯科的账本 V0.1.7</title>
+  <title>VASCONTA · 瓦斯科的账本 V0.1.7.1</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -82,7 +82,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.1.7 自由周期版</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.1.7.1 布局修复版</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -105,8 +105,8 @@
           </div>
         </div>
         <div class="analytics-custom-range" id="analyticsCustomRange" hidden>
-          <label class="analytics-date-field" for="analyticsStartDate"><span>开始日期</span><input id="analyticsStartDate" type="date" aria-label="统计开始日期"></label>
-          <label class="analytics-date-field" for="analyticsEndDate"><span>结束日期（包含当天）</span><input id="analyticsEndDate" type="date" aria-label="统计结束日期"></label>
+          <label class="analytics-date-field" for="analyticsStartDate"><span>开始日期</span><span class="analytics-date-shell"><span class="analytics-date-value" id="analyticsStartDateText" aria-hidden="true">选择开始日期</span><input id="analyticsStartDate" type="date" aria-label="统计开始日期"></span></label>
+          <label class="analytics-date-field" for="analyticsEndDate"><span>结束日期（包含当天）</span><span class="analytics-date-shell"><span class="analytics-date-value" id="analyticsEndDateText" aria-hidden="true">选择结束日期</span><input id="analyticsEndDate" type="date" aria-label="统计结束日期"></span></label>
           <button type="button" class="analytics-today-btn" id="analyticsToday">查今天 ↗</button>
           <p class="analytics-date-hint" id="analyticsDateHint" aria-live="polite">两个日期可以选同一天，立即查看当天总花销。</p>
         </div>
@@ -191,7 +191,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./app.js?v=0.1.5"></script>
-  <script defer src="./analytics.js?v=0.1.7"></script>
+  <script defer src="./analytics.js?v=0.1.7.1"></script>
   <script type="module" src="./cloud.js?v=0.1.5"></script>
 </body>
 </html>
