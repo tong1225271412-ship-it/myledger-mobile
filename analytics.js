@@ -1,4 +1,4 @@
-/* VASCONTA V0.1.7.1 · 自由周期分析 + iPhone 日期布局修正。只读交易数据。 */
+/* VASCONTA V0.1.8 · 消费分类金额与逐笔明细。只读交易数据。 */
 (()=>{
 'use strict';
 const get = id => document.getElementById(id);
@@ -8,11 +8,12 @@ const z = n => String(n).padStart(2,'0');
 const iso = date => `${date.getFullYear()}-${z(date.getMonth()+1)}-${z(date.getDate())}`;
 const addDays = (d,n) => new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const safe = text => String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const colors = ['#166cff','#12cbb5','#ffbb61','#956bff','#4ea9ec','#f27ead','#9aaec6','#38b28f'];
+const colors = ['#166cff','#12cbb5','#ffbb61','#956bff','#4ea9ec','#f27ead','#9aaec6','#38b28f','#f29d55','#7069d7','#1fa89b','#e2b94d'];
 const excludedKey='myledger-analytics-excluded-v1';
 const budgetKey='myledger-analytics-budgets-v1';
 const customKey='vasconta-custom-range-v1';
 let period='week',mode='all',cursor=new Date(),latest=[],ready=false;
+let categoryRows=[],categoryItems=[],expandedCategory=null;
 const readJson=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==='object'?v:fallback;}catch{return fallback;}};
 function parseLocalDate(value){
   const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value||'');
@@ -120,19 +121,46 @@ function svgLineChart(points){
   return `<svg class="analytics-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="净消费和收入趋势，可悬停数据点查看金额" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="insightsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1688fa" stop-opacity=".24"/><stop offset="100%" stop-color="#1688fa" stop-opacity=".012"/></linearGradient></defs>${grid}<line x1="${L}" x2="${W-R}" y1="${zeroY}" y2="${zeroY}" stroke="#adcbe8" stroke-width="1.2"/>${single?singleMarks:`<path d="${area}" fill="url(#insightsFill)"/><path d="${spendPath}" fill="none" stroke="#1676ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${incomePath}" fill="none" stroke="#11baa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles}`}${labels}</svg>`;
 }
 function renderCategory(rows){
+  categoryRows=rows;
   const byCat=new Map();
-  rows.forEach(r=>{if(r.txnType==='expense'||r.txnType==='refund')byCat.set(r.category,(byCat.get(r.category)||0)+net(r));});
-  const positive=[...byCat.entries()].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
-  const denominator=positive.reduce((s,[,v])=>s+v,0);
-  const visible=positive.slice(0,6).map(([name,value])=>({name,value}));
-  if(positive.length>6)visible.push({name:'其他类别',value:positive.slice(6).reduce((s,[,v])=>s+v,0)});
+  rows.forEach(r=>{
+    if(r.txnType!=='expense'&&r.txnType!=='refund')return;
+    const name=r.category||'未分类';
+    if(!byCat.has(name))byCat.set(name,{name,gross:0,refund:0,value:0,records:[]});
+    const item=byCat.get(name);
+    if(r.txnType==='expense')item.gross+=r.amountCents;
+    else item.refund+=r.amountCents;
+    item.value+=net(r);item.records.push(r);
+  });
+  categoryItems=[...byCat.values()].sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'zh-CN'));
+  const denominator=categoryItems.reduce((sum,item)=>sum+Math.max(0,item.value),0);
   const gradient=[];let start=0;
-  visible.forEach((v,i)=>{const end=start+v.value/Math.max(1,denominator)*100;gradient.push(`${colors[i%colors.length]} ${start.toFixed(2)}% ${end.toFixed(2)}%`);start=end;});
+  categoryItems.forEach((item,i)=>{
+    if(item.value<=0)return;
+    const end=start+item.value/Math.max(1,denominator)*100;
+    gradient.push(`${colors[i%colors.length]} ${start.toFixed(2)}% ${end.toFixed(2)}%`);start=end;
+  });
   get('analyticsDonut').style.background=denominator>0?`conic-gradient(${gradient.join(',')})`:'conic-gradient(#dce7f7 0 100%)';
-  get('analyticsCategoryCount').textContent=`${positive.length} 类`;
+  get('analyticsCategoryCount').textContent=`${categoryItems.length} 类`;
   const out=get('analyticsCategoryRows');
-  if(!visible.length){out.innerHTML='<div class="analytics-empty">这一时期还没有分类消费</div>';return;}
-  out.innerHTML=visible.map((v,i)=>{const pct=v.value/denominator*100;return `<div class="analytics-category-row"><div class="analytics-category-name"><i style="background:${colors[i%colors.length]}"></i><span title="${safe(v.name)}">${safe(v.name)}</span><strong>${pct.toFixed(1)}%</strong></div><div class="analytics-progress-track"><span style="width:${pct.toFixed(2)}%;background:${colors[i%colors.length]}"></span></div><small>${safe(money(v.value))}</small></div>`;}).join('');
+  if(!categoryItems.length){expandedCategory=null;out.innerHTML='<div class="analytics-empty">这一时期还没有分类消费</div>';return;}
+  if(!categoryItems.some(item=>item.name===expandedCategory))expandedCategory=null;
+  out.innerHTML=categoryItems.map((item,i)=>{
+    const pct=item.value>0?item.value/Math.max(1,denominator)*100:0;
+    const opened=expandedCategory===item.name;
+    const color=colors[i%colors.length];
+    const details=opened?`<div class="analytics-category-details" id="categoryDetail${i}">
+      <div class="analytics-category-totals"><span>总支出 <b>${money(item.gross)}</b></span><span>退款 <b>${money(item.refund)}</b></span><span>净消费 <b>${money(item.value)}</b></span></div>
+      <div class="analytics-category-txn-count">该期间共 ${item.records.length} 笔支出或退款记录</div>
+      <div class="analytics-category-txn-list">${[...item.records].sort((a,b)=>b.txnDate.localeCompare(a.txnDate)||(b.createdAt||'').localeCompare(a.createdAt||'')).map(r=>{
+        const refund=r.txnType==='refund';
+        return `<div class="analytics-category-txn"><time>${safe(r.txnDate)}</time><div class="analytics-category-txn-copy"><strong>${safe(r.note||r.category||'未填写备注')}</strong><small>${safe(r.payment||'未注明支付方式')} · ${refund?'退款':'支出'}</small></div><b class="${refund?'refund':''}">${refund?'＋':'−'}${money(r.amountCents)}</b></div>`;
+      }).join('')}</div>
+    </div>`:'';
+    return `<div class="analytics-category-item"><button class="analytics-category-toggle" type="button" data-category-index="${i}" aria-expanded="${opened}" ${opened?`aria-controls="categoryDetail${i}"`:''} aria-label="${safe(item.name)}：净消费${safe(money(item.value))}，占比${pct.toFixed(1)}%，${opened?'收起':'展开'}逐笔明细">
+      <div class="analytics-category-row"><div class="analytics-category-name"><i style="background:${color}"></i><span title="${safe(item.name)}">${safe(item.name)}</span><div class="analytics-category-values"><b>${money(item.value)}</b><strong>${pct.toFixed(1)}%</strong><em aria-hidden="true">⌄</em></div></div><div class="analytics-progress-track"><span style="width:${pct.toFixed(2)}%;background:${color}"></span></div></div>
+    </button>${details}</div>`;
+  }).join('');
 }
 function budgetAnchor(){return period==='custom'?customTo:cursor;}
 function budgetMonth(){const anchor=budgetAnchor();return `${anchor.getFullYear()}-${z(anchor.getMonth()+1)}`;}
@@ -257,6 +285,15 @@ function updateCustomRange(field){
 }
 function setup(){
   ready=true;
+  get('analyticsCategoryRows').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-category-index]');
+    if(!button)return;
+    const item=categoryItems[Number(button.dataset.categoryIndex)];
+    if(!item)return;
+    expandedCategory=expandedCategory===item.name?null:item.name;
+    renderCategory(categoryRows);
+    get('analyticsCategoryRows').querySelector(`button[data-category-index="${button.dataset.categoryIndex}"]`)?.focus({preventScroll:true});
+  });
   document.querySelectorAll('[data-analysis-period]').forEach(btn=>btn.addEventListener('click',()=>{period=btn.dataset.analysisPeriod;cursor=new Date();render();}));
   syncCustomFields();
   get('analyticsStartDate').addEventListener('change',()=>updateCustomRange('from'));

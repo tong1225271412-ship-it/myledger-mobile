@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <link rel="icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=0.1.7.1">
+  <link rel="stylesheet" href="./style.css?v=0.1.8">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
-  <title>VASCONTA · 瓦斯科的账本 V0.1.7.1</title>
+  <title>VASCONTA · 瓦斯科的账本 V0.1.8</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -82,7 +82,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.1.7.1 布局修复版</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.1.8 分类明细版</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -134,9 +134,9 @@
             <div class="analytics-graph-note" id="analyticsTrendNote"></div>
           </div>
           <div class="analytics-card analytics-category-card">
-            <div class="analytics-card-title"><div><span class="analytics-card-icon">▥</span><h2>消费结构</h2></div><span class="analytics-card-sub">按类别查看支出</span></div>
+            <div class="analytics-card-title"><div><span class="analytics-card-icon">▥</span><h2>消费结构</h2></div><span class="analytics-card-sub">点击分类 · 查看逐笔明细</span></div>
             <div class="analytics-category-content"><div id="analyticsDonut" class="analytics-donut"><div class="analytics-donut-center"><small>分类</small><strong id="analyticsCategoryCount">0 类</strong></div></div><div id="analyticsCategoryRows" class="analytics-category-rows"></div></div>
-            <div class="analytics-graph-note">结构按正向分类净消费计算；退款超过支出的类别不参与占比。</div>
+            <div class="analytics-graph-note">金额为该类支出减退款；占比按正向净消费计算。点击任意分类即可展开当期全部支出及退款记录。</div>
           </div>
         </div>
         <div class="analytics-secondary-grid">
@@ -191,7 +191,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./app.js?v=0.1.5"></script>
-  <script defer src="./analytics.js?v=0.1.7.1"></script>
+  <script defer src="./analytics.js?v=0.1.8"></script>
   <script type="module" src="./cloud.js?v=0.1.5"></script>
 </body>
 </html>
