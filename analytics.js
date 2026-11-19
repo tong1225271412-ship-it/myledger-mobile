@@ -1,4 +1,4 @@
-/* MyLedger V0.1.5 · 本地财务分析。只读交易数据，不写入交易/同步队列。 */
+/* VASCONTA V0.1.7 · 自由周期分析。只读交易数据，不写入交易/同步队列。 */
 (()=>{
 'use strict';
 const get = id => document.getElementById(id);
@@ -11,13 +11,25 @@ const safe = text => String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const colors = ['#166cff','#12cbb5','#ffbb61','#956bff','#4ea9ec','#f27ead','#9aaec6','#38b28f'];
 const excludedKey='myledger-analytics-excluded-v1';
 const budgetKey='myledger-analytics-budgets-v1';
+const customKey='vasconta-custom-range-v1';
 let period='week',mode='all',cursor=new Date(),latest=[],ready=false;
 const readJson=(key,fallback)=>{try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==='object'?v:fallback;}catch{return fallback;}};
+function parseLocalDate(value){
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value||'');
+  if(!match)return null;
+  const day=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+  return iso(day)===value?day:null;
+}
+const storedCustom=readJson(customKey,{});
+let customFrom=parseLocalDate(storedCustom.from)||new Date();
+let customTo=parseLocalDate(storedCustom.to)||new Date();
+if(customFrom>customTo)customFrom=new Date(customTo);
 let excluded = readJson(excludedKey,['驾照专项']);
 if(!Array.isArray(excluded))excluded=['驾照专项'];
 let budgets = readJson(budgetKey,{});
 if(Array.isArray(budgets))budgets={};
 function bounds(anchor,type=period){
+  if(type==='custom')return {from:customFrom,to:customTo,first:iso(customFrom),last:iso(customTo)};
   const y=anchor.getFullYear(),m=anchor.getMonth();
   let from,to;
   if(type==='week'){from=addDays(anchor,-(anchor.getDay()+6)%7);to=addDays(from,6);}
@@ -28,10 +40,15 @@ function bounds(anchor,type=period){
 function shiftDate(anchor,units,type=period){
   if(type==='week')return addDays(anchor,units*7);
   if(type==='month')return new Date(anchor.getFullYear(),anchor.getMonth()+units,1);
+  if(type==='custom')return anchor;
   return new Date(anchor.getFullYear()+units,0,1);
 }
 function countDays(from,to){return Math.max(1,Math.round((Date.UTC(to.getFullYear(),to.getMonth(),to.getDate())-Date.UTC(from.getFullYear(),from.getMonth(),from.getDate()))/86400000)+1);}
 function periodName(b){
+  if(period==='custom'){
+    const label=date=>`${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日`;
+    return b.first===b.last?`${label(b.from)} · 当天`:`${label(b.from)} — ${label(b.to)}`;
+  }
   if(period==='week')return `${b.from.getFullYear()===b.to.getFullYear()?'':b.from.getFullYear()+'年'}${b.from.getMonth()+1}/${b.from.getDate()} – ${b.to.getMonth()+1}/${b.to.getDate()}`;
   if(period==='month')return `${b.from.getFullYear()}年${b.from.getMonth()+1}月`;
   return `${b.from.getFullYear()}年`;
@@ -41,12 +58,29 @@ const net = r => r.txnType==='expense'?r.amountCents:r.txnType==='refund'?-r.amo
 function aggregate(rows){return {net:rows.reduce((n,r)=>n+net(r),0),income:rows.reduce((n,r)=>n+(r.txnType==='income'?r.amountCents:0),0),expenses:rows.filter(r=>r.txnType==='expense'),refunds:rows.filter(r=>r.txnType==='refund')};}
 function dataForRange(rows,b){return rows.filter(r=>r.txnDate>=b.first&&r.txnDate<=b.last);}
 function samePeriodData(rows,b,elapsed){
+  if(period==='custom'){
+    const duration=countDays(b.from,b.to),prevTo=addDays(b.from,-1),prevFrom=addDays(b.from,-duration);
+    const prev={from:prevFrom,to:prevTo,first:iso(prevFrom),last:iso(prevTo)};
+    return {range:prev,values:aggregate(dataForRange(rows,prev))};
+  }
   const prev=bounds(shiftDate(b.from,-1));
   const last = elapsed===null ? prev.to : addDays(prev.from,Math.min(elapsed,countDays(prev.from,prev.to))-1);
   const end=last>prev.to?prev.to:last;
   return {range:prev,values:aggregate(rows.filter(r=>r.txnDate>=prev.first&&r.txnDate<=iso(end)))};
 }
 function trendPoints(rows,b){
+  if(period==='custom'){
+    const duration=countDays(b.from,b.to);
+    const step=duration<=31?1:duration<=186?7:duration<=730?30:duration<=2555?90:Math.ceil(duration/24);
+    const result=[];
+    for(let offset=0;offset<duration;offset+=step){
+      const from=addDays(b.from,offset),to=addDays(b.from,Math.min(duration-1,offset+step-1));
+      const totals=aggregate(dataForRange(rows,{first:iso(from),last:iso(to)}));
+      const label=duration===1?'当天':`${from.getMonth()+1}/${from.getDate()}`;
+      result.push({label,net:totals.net,income:totals.income});
+    }
+    return result;
+  }
   const result=[];let labels=[],length=0;
   if(period==='week')length=7;
   if(period==='month')length=b.to.getDate();
@@ -81,7 +115,9 @@ function svgLineChart(points){
   const indexSet=new Set(points.map((p,i)=>i).filter(i=>points.length<=12 || i===0||i===points.length-1||i%Math.ceil(points.length/6)===0));
   const labels=points.map((p,i)=>indexSet.has(i)?`<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#8396b2" font-size="12">${safe(p.label)}</text>`:'').join('');
   const circles=points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.net)}" r="${points.length>16?2.5:4.2}" fill="#1676ff" stroke="white" stroke-width="${points.length>16?1:2}"><title>${safe(p.label)} · 净消费 ${safe(money(p.net))}</title></circle>`).join('');
-  return `<svg class="analytics-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="净消费和收入趋势，可悬停数据点查看金额" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="insightsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1688fa" stop-opacity=".24"/><stop offset="100%" stop-color="#1688fa" stop-opacity=".012"/></linearGradient></defs>${grid}<line x1="${L}" x2="${W-R}" y1="${zeroY}" y2="${zeroY}" stroke="#adcbe8" stroke-width="1.2"/><path d="${area}" fill="url(#insightsFill)"/><path d="${spendPath}" fill="none" stroke="#1676ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${incomePath}" fill="none" stroke="#11baa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles}${labels}</svg>`;
+  const single=points.length===1;
+  const singleMarks=single?`<line x1="${x(0)-28}" x2="${x(0)-28}" y1="${zeroY}" y2="${y(points[0].net)}" stroke="#1676ff" stroke-width="22" stroke-linecap="round" opacity=".78"/><line x1="${x(0)+28}" x2="${x(0)+28}" y1="${zeroY}" y2="${y(points[0].income)}" stroke="#11baa8" stroke-width="22" stroke-linecap="round" opacity=".78"/><text x="${x(0)}" y="${Math.max(13,Math.min(y(points[0].net),y(points[0].income))-15)}" text-anchor="middle" fill="#2468bb" font-size="12" font-weight="700">${safe(money(points[0].net))} 净消费</text>`:'';
+  return `<svg class="analytics-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="净消费和收入趋势，可悬停数据点查看金额" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="insightsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1688fa" stop-opacity=".24"/><stop offset="100%" stop-color="#1688fa" stop-opacity=".012"/></linearGradient></defs>${grid}<line x1="${L}" x2="${W-R}" y1="${zeroY}" y2="${zeroY}" stroke="#adcbe8" stroke-width="1.2"/>${single?singleMarks:`<path d="${area}" fill="url(#insightsFill)"/><path d="${spendPath}" fill="none" stroke="#1676ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${incomePath}" fill="none" stroke="#11baa8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${circles}`}${labels}</svg>`;
 }
 function renderCategory(rows){
   const byCat=new Map();
@@ -98,12 +134,14 @@ function renderCategory(rows){
   if(!visible.length){out.innerHTML='<div class="analytics-empty">这一时期还没有分类消费</div>';return;}
   out.innerHTML=visible.map((v,i)=>{const pct=v.value/denominator*100;return `<div class="analytics-category-row"><div class="analytics-category-name"><i style="background:${colors[i%colors.length]}"></i><span title="${safe(v.name)}">${safe(v.name)}</span><strong>${pct.toFixed(1)}%</strong></div><div class="analytics-progress-track"><span style="width:${pct.toFixed(2)}%;background:${colors[i%colors.length]}"></span></div><small>${safe(money(v.value))}</small></div>`;}).join('');
 }
-function budgetMonth(){return `${cursor.getFullYear()}-${z(cursor.getMonth()+1)}`;}
+function budgetAnchor(){return period==='custom'?customTo:cursor;}
+function budgetMonth(){const anchor=budgetAnchor();return `${anchor.getFullYear()}-${z(anchor.getMonth()+1)}`;}
 function renderBudget(rows){
   const month=budgetMonth(),v=Number(budgets[month])||0;
   const currentMonth=rows.filter(r=>r.txnDate.startsWith(month));
   const total=aggregate(currentMonth).net;
-  get('analyticsBudgetName').textContent=`${cursor.getFullYear()}年${cursor.getMonth()+1}月预算`;
+  const anchor=budgetAnchor();
+  get('analyticsBudgetName').textContent=`${anchor.getFullYear()}年${anchor.getMonth()+1}月预算`;
   get('analyticsBudgetValue').textContent=v>0?money(v):'未设置预算';
   const pct=v>0?Math.max(0,total/v*100):0;
   get('analyticsBudgetFill').style.width=Math.min(100,pct).toFixed(2)+'%';
@@ -134,8 +172,9 @@ function setExcludedChoices(){
 function render(rows=latest){
   latest=Array.isArray(rows)?rows:[];
   if(!ready)return;
-  const r=filteredRecords(latest),b=bounds(cursor),current=dataForRange(r,b),totals=aggregate(current),now=new Date(),currentBounds=bounds(now);
-  const isCurrent=b.first===currentBounds.first;
+  const r=filteredRecords(latest),b=bounds(cursor),current=dataForRange(r,b),totals=aggregate(current),now=new Date();
+  const currentBounds=period==='custom'?null:bounds(now);
+  const isCurrent=period!=='custom'&&b.first===currentBounds.first;
   let elapsed=null;
   if(isCurrent)elapsed=countDays(b.from,now);
   const days=isCurrent?Math.min(elapsed,countDays(b.from,b.to)):countDays(b.from,b.to);
@@ -143,7 +182,23 @@ function render(rows=latest){
   const prev=comparison.values;
   const hasComparable=prev.net!==0;
   get('analyticsPeriodLabel').textContent=periodName(b);
-  get('analyticsNext').disabled=b.last>=currentBounds.last;
+  get('analyticsNext').disabled=period==='custom'||b.last>=currentBounds.last;
+  get('analyticsPrev').disabled=period==='custom';
+  get('analyticsPrev').hidden=period==='custom';
+  get('analyticsNext').hidden=period==='custom';
+  get('analyticsCustomRange').hidden=period!=='custom';
+  get('analyticsRangeSummary').hidden=period!=='custom';
+  if(period==='custom'){
+    const gross=totals.expenses.reduce((sum,item)=>sum+item.amountCents,0);
+    const refunds=totals.refunds.reduce((sum,item)=>sum+item.amountCents,0);
+    get('analyticsRangeCaption').textContent=b.first===b.last?'当天总支出':'所选期间总支出';
+    get('analyticsRangeGross').textContent=money(gross);
+    get('analyticsRangeDays').textContent=`共 ${days} 天 · ${b.first===b.last?'单日':'自定义区间'}`;
+    get('analyticsRangeRefund').textContent=`退款 ${money(refunds)}`;
+    get('analyticsRangeNet').textContent=`实际净消费 ${money(totals.net)}`;
+    get('analyticsRangeCount').textContent=`支出 ${totals.expenses.length} 笔`;
+  }
+  get('analyticsNetLabel').textContent=period==='custom'?(b.first===b.last?'当天净消费':'区间净消费'):'本期净消费';
   get('analyticsNet').textContent=money(totals.net);
   get('analyticsIncome').textContent=money(totals.income);
   get('analyticsDaily').textContent=money(Math.round(totals.net/Math.max(1,days)));
@@ -162,7 +217,8 @@ function render(rows=latest){
   get('analyticsChange').className='analytics-mini-figure '+(totals.net>prev.net?'up':totals.net<prev.net?'down':'');
   get('analyticsChangeDetails').textContent=`本期 ${money(totals.net)} · 上期可比 ${money(prev.net)}${isCurrent?'（截至今天）':''}`;
   get('analyticsTrendChart').innerHTML=svgLineChart(trendPoints(current,b));
-  get('analyticsTrendNote').textContent=period==='year'?'每个点代表一个月。净消费为支出减退款；收入独立显示。':period==='month'?'每个点代表一天。净消费可能因为退款而小于零。':'周一至周日；图表包含已记录的收入、支出和退款。';
+  const customDuration=countDays(b.from,b.to);
+  get('analyticsTrendNote').textContent=period==='custom'?(customDuration===1?'单日消费与收入对照：蓝色为净消费、青色为收入。':`已按${customDuration<=31?'天':customDuration<=186?'7 天':customDuration<=730?'30 天':customDuration<=2555?'90 天':'分段'}汇总；共统计 ${customDuration} 天。`):period==='year'?'每个点代表一个月。净消费为支出减退款；收入独立显示。':period==='month'?'每个点代表一天。净消费可能因为退款而小于零。':'周一至周日；图表包含已记录的收入、支出和退款。';
   renderCategory(current);
   renderBudget(r);
   const peak=buildPeak(current);
@@ -177,15 +233,42 @@ function render(rows=latest){
   document.querySelectorAll('[data-analysis-mode]').forEach(v=>{const active=v.dataset.analysisMode===mode;v.classList.toggle('selected',active);v.setAttribute('aria-pressed',String(active));});
   setExcludedChoices();
 }
+function saveCustomRange(){
+  try{localStorage.setItem(customKey,JSON.stringify({from:iso(customFrom),to:iso(customTo)}));}catch{}
+}
+function syncCustomFields(){
+  get('analyticsStartDate').value=iso(customFrom);
+  get('analyticsEndDate').value=iso(customTo);
+}
+function updateCustomRange(field){
+  const input=get(field==='from'?'analyticsStartDate':'analyticsEndDate');
+  const value=parseLocalDate(input.value);
+  if(!value){get('analyticsDateHint').textContent='请选择有效的日期。';syncCustomFields();return;}
+  if(field==='from')customFrom=value;
+  else customTo=value;
+  const reversed=customFrom>customTo;
+  if(reversed){if(field==='from')customTo=new Date(customFrom);else customFrom=new Date(customTo);}
+  get('analyticsDateHint').textContent=reversed?'已自动调整另一个日期，确保开始日期不晚于结束日期。':'所选日期均包含在统计中；同一天即为单日查询。';
+  syncCustomFields();saveCustomRange();
+  period='custom';render();
+}
 function setup(){
   ready=true;
   document.querySelectorAll('[data-analysis-period]').forEach(btn=>btn.addEventListener('click',()=>{period=btn.dataset.analysisPeriod;cursor=new Date();render();}));
+  syncCustomFields();
+  get('analyticsStartDate').addEventListener('change',()=>updateCustomRange('from'));
+  get('analyticsEndDate').addEventListener('change',()=>updateCustomRange('to'));
+  get('analyticsToday').addEventListener('click',()=>{
+    customFrom=new Date();customTo=new Date();
+    get('analyticsDateHint').textContent='已切换到今天，显示当天所有账目。';
+    syncCustomFields();saveCustomRange();period='custom';render();
+  });
   document.querySelectorAll('[data-analysis-mode]').forEach(btn=>btn.addEventListener('click',()=>{mode=btn.dataset.analysisMode;render();}));
   get('analyticsPrev').addEventListener('click',()=>{cursor=shiftDate(cursor,-1);render();});
   get('analyticsNext').addEventListener('click',()=>{const next=shiftDate(cursor,1);if(bounds(next).first<=bounds(new Date()).first){cursor=next;render();}});
   get('analyticsSetBudget').addEventListener('click',()=>{
-    const key=budgetMonth();const existing=Number(budgets[key])||0;
-    const input=prompt(`设置 ${cursor.getFullYear()} 年 ${cursor.getMonth()+1} 月预算（元）。\n仅此设备保存。留空表示取消本月预算。`,existing?(existing/100).toFixed(2):'');
+    const key=budgetMonth(),anchor=budgetAnchor();const existing=Number(budgets[key])||0;
+    const input=prompt(`设置 ${anchor.getFullYear()} 年 ${anchor.getMonth()+1} 月预算（元）。\n仅此设备保存。留空表示取消本月预算。`,existing?(existing/100).toFixed(2):'');
     if(input===null)return;
     if(!input.trim()){delete budgets[key];}
     else if(/^\d+(\.\d{1,2})?$/.test(input.trim())&&Number(input)>0&&Number(input)<1e9){budgets[key]=Math.round(Number(input)*100);}

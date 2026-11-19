@@ -11,9 +11,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <link rel="icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=0.1.5">
+  <link rel="stylesheet" href="./style.css?v=0.1.7">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
-  <title>VASCONTA · 瓦斯科的账本 V0.1.6</title>
+  <title>VASCONTA · 瓦斯科的账本 V0.1.7</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -82,7 +82,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.1.6 品牌焕新版</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.1.7 自由周期版</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -92,6 +92,7 @@
             <button type="button" class="selected" data-analysis-period="week" aria-pressed="true">按周</button>
             <button type="button" data-analysis-period="month" aria-pressed="false">按月</button>
             <button type="button" data-analysis-period="year" aria-pressed="false">按年</button>
+            <button type="button" data-analysis-period="custom" aria-pressed="false">自定义</button>
           </div>
           <div class="analytics-pagination">
             <button type="button" id="analyticsPrev" aria-label="上一周期">‹</button>
@@ -103,10 +104,21 @@
             <button type="button" data-analysis-mode="base" aria-pressed="false">基础生活</button>
           </div>
         </div>
+        <div class="analytics-custom-range" id="analyticsCustomRange" hidden>
+          <label class="analytics-date-field" for="analyticsStartDate"><span>开始日期</span><input id="analyticsStartDate" type="date" aria-label="统计开始日期"></label>
+          <label class="analytics-date-field" for="analyticsEndDate"><span>结束日期（包含当天）</span><input id="analyticsEndDate" type="date" aria-label="统计结束日期"></label>
+          <button type="button" class="analytics-today-btn" id="analyticsToday">查今天 ↗</button>
+          <p class="analytics-date-hint" id="analyticsDateHint" aria-live="polite">两个日期可以选同一天，立即查看当天总花销。</p>
+        </div>
+        <div class="analytics-range-summary" id="analyticsRangeSummary" hidden>
+          <div class="analytics-range-copy"><span class="analytics-range-kicker" id="analyticsRangeCaption">自定义区间 · 总支出</span><strong id="analyticsRangeGross">¥0.00</strong></div>
+          <div class="analytics-range-meta"><span id="analyticsRangeDays">共 1 天</span><span id="analyticsRangeRefund">退款 ¥0.00</span><span id="analyticsRangeNet">实际净消费 ¥0.00</span><span id="analyticsRangeCount">支出 0 笔</span></div>
+          <div class="analytics-range-glow" aria-hidden="true"></div>
+        </div>
         <div class="analytics-scope-note" id="analyticsScopeNote">支出减退款；收入单独统计；内部转账不计消费或收入。</div>
         <div class="analytics-kpis">
           <div class="analytics-kpi analytics-primary-kpi">
-            <span class="analytics-kpi-label">本期净消费</span>
+            <span class="analytics-kpi-label" id="analyticsNetLabel">本期净消费</span>
             <strong id="analyticsNet">¥0.00</strong>
             <span class="analytics-kpi-compare" id="analyticsCompare">暂无可比数据</span>
             <span class="analytics-wave" aria-hidden="true"></span>
@@ -179,7 +191,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./app.js?v=0.1.5"></script>
-  <script defer src="./analytics.js?v=0.1.5"></script>
+  <script defer src="./analytics.js?v=0.1.7"></script>
   <script type="module" src="./cloud.js?v=0.1.5"></script>
 </body>
 </html>
