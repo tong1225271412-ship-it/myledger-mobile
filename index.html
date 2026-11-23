@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-180.png">
   <link rel="icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=0.2.0">
+  <link rel="stylesheet" href="./style.css?v=0.2.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
   <title>VASCONTA · 瓦斯科的账本 V0.1.8</title>
 </head>
@@ -47,9 +47,9 @@
         <div class="hero-card"><div class="hero-label">本周净消费 <span>周一至周日</span></div><div class="hero-amount" id="weekSpend">¥0.00</div><div class="hero-footer"><span id="weekPeriod"></span><span id="weekComparison">本周数据</span></div><span class="hero-shape hero-shape-one"></span><span class="hero-shape hero-shape-two"></span></div>
         <div class="stat-grid"><div class="small-stat"><div class="stat-heading"><span class="stat-icon blue">↗</span> 本月支出</div><strong id="monthSpend">¥0.00</strong><span>不含内部转账</span></div><div class="small-stat"><div class="stat-heading"><span class="stat-icon green">↘</span> 本月收入</div><strong id="monthIncome">¥0.00</strong><span>退款另行抵扣支出</span></div></div>
         <div class="panel vas-home-budget">
-          <div class="vas-home-budget-title"><h2>本月模拟消费税预算</h2><span id="homeTaxStart">自动滚动</span></div>
-          <div class="vas-home-budget-grid"><div><small>当月预算上限</small><strong id="homeRollingBudget">¥4,000.00</strong></div><div><small>当月冻结税款</small><strong id="homeFrozenTax">¥0.00</strong></div><div><small>本月剩余额度</small><strong id="homeBudgetRemain">¥4,000.00</strong></div></div>
-          <p id="homeTaxNote">真实消费和冻结税款合计占用预算；次月自动结转。</p>
+          <div class="vas-home-budget-title"><h2>本月模拟消费税预算</h2><span id="homeTaxStart">2026年12月1日生效</span></div>
+          <div class="vas-home-budget-grid"><div><small>当月预算上限</small><strong id="homeRollingBudget">尚未启用</strong></div><div><small>当月冻结税款</small><strong id="homeFrozenTax">—</strong></div><div><small>本月剩余额度</small><strong id="homeBudgetRemain">—</strong></div></div>
+          <p id="homeTaxNote">11月继续正常记账，模拟税与4000元滚动预算均从12月1日起执行。</p>
         </div>
         <div class="panel"><div class="panel-title"><h2>本周每日净消费</h2><span>单位：元</span></div><div class="bars" id="weekBars"></div></div>
         <div class="panel"><div class="panel-title"><h2>本周支出分类</h2><span id="categoryTotal">0 个类别</span></div><div id="categoryBreakdown" class="breakdown"></div></div>
@@ -92,7 +92,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.2.0 模拟消费税</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.2.1 12月启用</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -211,9 +211,9 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script defer src="./splash.js?v=0.1.6"></script>
-  <script defer src="./tax.js?v=0.2.0"></script>
-  <script defer src="./app.js?v=0.2.0"></script>
-  <script defer src="./analytics.js?v=0.2.0"></script>
+  <script defer src="./tax.js?v=0.2.1"></script>
+  <script defer src="./app.js?v=0.2.1"></script>
+  <script defer src="./analytics.js?v=0.2.1"></script>
   <script type="module" src="./cloud.js?v=0.1.5"></script>
 </body>
 </html>

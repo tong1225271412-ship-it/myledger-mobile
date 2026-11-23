@@ -1,4 +1,4 @@
-/* VASCONTA v0.2.0 · 模拟消费税及滚动预算。独立于实际现金流。 */
+/* VASCONTA v0.2.1 · 模拟消费税及滚动预算。独立于实际现金流。 */
 (function(root){
   'use strict';
   const RATES = Object.freeze({
@@ -7,20 +7,13 @@
     '医疗健康':0,'个人护理':10,'学习教育':5,'服饰鞋帽':10,
     '休闲娱乐':20,'电子产品及耐用品':10
   });
-  const START_KEY='vasconta-tax-start-month-v1';
+  // The agreed policy begins on 2026-12-01, regardless of first install date
+  // or a previous V0.2.0 localStorage setting that may have been 2026-11.
+  const START_MONTH='2026-12';
   const BASE_BUDGET_CENTS=400000;
   const MONTH_RE=/^\d{4}-(0[1-9]|1[0-2])$/;
   const months=(y,m)=>`${y}-${String(m).padStart(2,'0')}`;
-  function currentMonth(){const now=new Date();return months(now.getFullYear(),now.getMonth()+1);}
-  function startMonth(){
-    let start;
-    try{start=localStorage.getItem(START_KEY);}catch{}
-    if(!MONTH_RE.test(start||'')){
-      start=currentMonth();
-      try{localStorage.setItem(START_KEY,start);}catch{}
-    }
-    return start;
-  }
+  function startMonth(){return START_MONTH;}
   function amountTax(amountCents,category){
     const rate=RATES[category]??0;
     return Number.isSafeInteger(amountCents)&&amountCents>=0?Math.round(amountCents*rate/100):0;
@@ -30,7 +23,12 @@
     return amountTax(amountCents,category);
   }
   // Old records without taxCents were created before this patch and remain exempt.
-  function recordTax(row){return Number.isSafeInteger(row?.taxCents)?row.taxCents:0;}
+  function recordTax(row){
+    // Ignore even tax data incorrectly persisted for November by the early V0.2.0 patch.
+    // No migration of real spending data is required.
+    if(String(row?.txnDate||'').slice(0,7)<START_MONTH)return 0;
+    return Number.isSafeInteger(row?.taxCents)?row.taxCents:0;
+  }
   function monthSummary(rows,month){
     let spend=0,freeze=0;
     const byCategory=new Map();

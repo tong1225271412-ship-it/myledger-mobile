@@ -82,9 +82,11 @@ function updateTaxPreview(){
   }
   const exempt=editingUid && records.find(r=>r.uid===editingUid && !Object.prototype.hasOwnProperty.call(r,'taxCents'));
   const tax=exempt?0:TAX.calcTax('expense',category,cents,date);
-  $('taxRatePreview').textContent=(exempt||date.slice(0,7)<TAX.startMonth())?'历史记录免追溯':`${rate}%`;
+  const beforeStart=String(date||'').slice(0,7)<TAX.startMonth();
+  $('taxRatePreview').textContent=beforeStart?'12月1日起启用':exempt?'旧记录免税':`${rate}%`;
   $('taxAmountPreview').textContent=money(tax);
-  $('taxBudgetPreview').textContent=money(cents+tax);
+  // Before activation there is no simulated-budget usage at all; real spending still records normally.
+  $('taxBudgetPreview').textContent=beforeStart?'尚未启用':money(cents+tax);
 }
 function updateDateDisplay(){const raw=$('txnDate').value;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);$('txnDateDisplay').textContent=m?`${Number(m[1])}年${Number(m[2])}月${Number(m[3])}日`:'选择日期';}
 function resetForm(){ editingUid=null;$('entryForm').reset();$('txnDate').value=iso(new Date());updateDateDisplay();changeType('expense');$('recordHeading').textContent='记一笔';$('saveButton').textContent='保存这笔记录';updateTaxPreview(); }
@@ -97,7 +99,15 @@ function renderDashboard(){const today=new Date();const bounds=calcWeek(today);c
 function renderHistory(){const now=new Date(),bounds=calcWeek(now),range=$('historyRange').value,type=$('historyType').value;let list=records.filter(r=>(range==='all'||range==='month'&&r.txnDate.startsWith(iso(now).slice(0,7))||range==='week'&&inRange(r,iso(bounds.start),iso(bounds.end)))&&(type==='all'||r.txnType===type));$('recordCount').textContent=`${list.length} 笔记录`;$('historyNet').textContent='净消费 '+money(list.reduce((s,r)=>s+signCents(r),0));const parent=$('historyList');parent.replaceChildren();if(!list.length){const d=document.createElement('div');d.className='empty-state';d.textContent='暂时没有符合条件的流水';parent.append(d);return;}const icons={expense:'↗',income:'↘',refund:'↶',transfer:'⇄'};list.slice(0,400).forEach(r=>{const row=document.createElement('div');row.className='txn';const icon=document.createElement('div');icon.className=`txn-icon ${r.txnType}`;icon.textContent=icons[r.txnType];const main=document.createElement('div');main.className='txn-main';const label=document.createElement('strong');label.textContent=r.note||r.category;const details=document.createElement('small');details.textContent=`${r.txnDate} · ${TYPES[r.txnType]} · ${r.category} · ${r.payment}`;main.append(label,details);if(TAX.recordTax(r)>0){const tx=document.createElement('small');tx.className='txn-tax';tx.textContent='本笔冻结税款 '+money(TAX.recordTax(r));main.append(tx);}const right=document.createElement('div');const amount=document.createElement('div');amount.className='txn-amount '+r.txnType;amount.textContent=(r.txnType==='expense'?'−':r.txnType==='transfer'?'':'＋')+money(r.amountCents);const actions=document.createElement('div');actions.className='txn-actions';const edit=document.createElement('button');edit.textContent='编辑';edit.type='button';edit.addEventListener('click',()=>editRecord(r.uid));const del=document.createElement('button');del.textContent='删除';del.type='button';del.className='delete';del.addEventListener('click',()=>deleteRecord(r.uid).catch(e=>alert(e.message)));actions.append(edit,del);right.append(amount,actions);row.append(icon,main,right);parent.append(row);});if(list.length>400){const msg=document.createElement('div');msg.className='empty-state';msg.textContent='仅显示最近400笔，可导出全部明细';parent.append(msg);}}
 function renderTaxHome(){
  const month=iso(new Date()).slice(0,7), v=TAX.rollingBudget(records,month);
- if(!v)return;
+ if(!v){
+  $('homeRollingBudget').textContent='尚未启用';
+  $('homeFrozenTax').textContent='—';
+  $('homeBudgetRemain').textContent='—';
+  $('homeBudgetRemain').classList.remove('vas-negative');
+  $('homeTaxStart').textContent='2026年12月1日生效';
+  $('homeTaxNote').textContent='11月正常记账，不征模拟税、不占用4000元预算，也不结转11月超支；12月从4000元起算。';
+  return;
+ }
  $('homeRollingBudget').textContent=money(v.budget);
  $('homeFrozenTax').textContent=money(v.freeze);
  $('homeBudgetRemain').textContent=money(v.remaining);
@@ -107,7 +117,7 @@ function renderTaxHome(){
 }
 function renderAll(){renderDashboard();renderHistory();renderTaxHome();window.MyLedgerAnalytics?.render?.(records);}
 function quoteCsv(s){const value=String(s??'');return /[",\r\n]/.test(value)?'"'+value.replace(/"/g,'""')+'"':value;}
-function toCsv(items){const headings=['编号','日期','类型','金额(元)','类别','支付方式','备注','记录UID','模拟税率(%)','模拟税款(元)'];let lines=[headings.map(quoteCsv).join(',')];for(const r of items){lines.push([r.sourceId||'',r.txnDate,TYPES[r.txnType],(r.amountCents/100).toFixed(2),r.category,r.payment,r.note,r.uid,Number.isFinite(r.taxRatePct)?r.taxRatePct:'',Number.isSafeInteger(r.taxCents)?(r.taxCents/100).toFixed(2):''].map(quoteCsv).join(','));}return '\uFEFF'+lines.join('\r\n')+'\r\n';}
+function toCsv(items){const headings=['编号','日期','类型','金额(元)','类别','支付方式','备注','记录UID','模拟税率(%)','模拟税款(元)'];let lines=[headings.map(quoteCsv).join(',')];for(const r of items){lines.push([r.sourceId||'',r.txnDate,TYPES[r.txnType],(r.amountCents/100).toFixed(2),r.category,r.payment,r.note,r.uid,r.txnDate.slice(0,7)<TAX.startMonth()?0:(Number.isFinite(r.taxRatePct)?r.taxRatePct:''),r.txnDate.slice(0,7)<TAX.startMonth()?'0.00':(Number.isSafeInteger(r.taxCents)?(TAX.recordTax(r)/100).toFixed(2):'')].map(quoteCsv).join(','));}return '\uFEFF'+lines.join('\r\n')+'\r\n';}
 function download(name,text,mime){const blob=new Blob([text],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function filenameStamp(){return iso(new Date()).replaceAll('-','');}
 function parseCsv(text){const result=[],row=[];let buf='',quoted=false;for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){buf+='"';i++;}else if(ch==='"')quoted=false;else buf+=ch;}else if(ch==='"')quoted=true;else if(ch===','){row.push(buf);buf='';}else if(ch==='\n'){row.push(buf.replace(/\r$/,''));if(row.some(v=>v!==''))result.push([...row]);row.length=0;buf='';}else buf+=ch;}if(quoted)throw Error('CSV 有未关闭的引号。');if(buf||row.length){row.push(buf);if(row.some(v=>v!==''))result.push([...row]);}if(!result.length)throw Error('CSV 文件为空。');result[0][0]=result[0][0].replace(/^\uFEFF/,'');const headers=result.shift();return result.map((values,i)=>{if(values.length>headers.length)throw Error(`CSV 第 ${i+2} 行字段数量错误。`);return Object.fromEntries(headers.map((name,index)=>[name,values[index]??'']));});}
