@@ -324,3 +324,40 @@
   .analytics-top-row{grid-template-columns:67px minmax(0,1fr) auto;gap:5px}.analytics-top-row time,.analytics-top-row b{font-size:10px}
 }
 @media(max-width:340px){.analytics-custom-range{grid-template-columns:1fr}.analytics-today-btn{grid-column:1}.analytics-date-value{font-size:15px}}
+
+
+/* VASCONTA 0.2.0 — self-tax layout. Constrained grid tracks prevent mobile overflow. */
+[hidden]{display:none!important}
+.tax-preview{background:linear-gradient(118deg,#eaf9f6,#f4f9ff);border:1px solid #c7eae4;border-radius:15px;padding:14px;margin:12px 0 7px;min-width:0}
+.tax-preview-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#207b77}
+.tax-preview-top strong{font-size:12px;min-width:0}
+.tax-preview-top span{white-space:nowrap;border-radius:999px;background:#d5f3ed;padding:5px 10px;font-weight:750}
+.tax-preview-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tax-preview-stats>div{min-width:0;background:#fff;border:1px solid #e1f0f0;border-radius:11px;padding:11px}
+.tax-preview-stats small,.vas-home-budget-grid small,.vas-tax-metrics small{font-size:11px;color:#66839b;display:block;line-height:1.45}
+.tax-preview-stats strong{display:block;color:#106e74;font-size:19px;margin-top:5px;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tax-preview p{margin:10px 1px 0;font-size:10px;color:#77929d;line-height:1.5}
+.txn-tax{color:#0e9484!important;font-size:10px!important}
+.vas-home-budget{margin-top:14px}
+.vas-home-budget-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vas-home-budget-title h2{font-size:14px;margin:0;min-width:0;color:#244871}
+.vas-home-budget-title span{font-size:10px;color:#7995af;white-space:nowrap}
+.vas-home-budget-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.vas-home-budget-grid>div{min-width:0;border:1px solid #e1eef3;background:#f6fafc;border-radius:13px;padding:12px 10px}
+.vas-home-budget-grid strong{display:block;font-size:clamp(13px,2.8vw,18px);color:#164978;line-height:1.35;margin-top:6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vas-home-budget>p{margin:12px 0 0;color:#7d90ab;font-size:10px;line-height:1.5}
+.vas-negative{color:#d06454!important}
+.vas-tax-panel{margin-top:14px;min-width:0}
+.vas-tax-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.vas-tax-metrics>div{min-width:0;background:#f1f8ff;border:1px solid #e2effd;border-radius:14px;padding:15px 12px}
+.vas-tax-metrics strong{display:block;color:#17599b;margin-top:7px;font-size:clamp(15px,1.5vw,22px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.3}
+.vas-tax-details{margin-top:16px;border:1px solid #e5eef7;border-radius:12px;background:#fff;overflow:hidden}
+.vas-tax-details summary{padding:13px 15px;font-size:12px;font-weight:700;color:#2d6396;cursor:pointer;line-height:1.5}
+.vas-tax-breakdown{padding:0 14px 9px}
+.vas-tax-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(83px,auto);align-items:center;gap:10px;padding:8px 2px;border-top:1px solid #f0f4fa;font-size:12px;min-width:0}
+.vas-tax-row span{min-width:0;overflow-wrap:anywhere;color:#496685}
+.vas-tax-row small{text-align:right;color:#8da2b8}
+.vas-tax-row strong{text-align:right;color:#174774;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vas-tax-footnote{font-size:10px!important;color:#8599b0!important;line-height:1.7!important;margin:11px 2px 0!important}
+@media(max-width:899px){.vas-tax-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.vas-tax-metrics strong{font-size:clamp(16px,4.2vw,21px)}}
+@media(max-width:370px){.vas-home-budget-grid{gap:5px}.vas-home-budget-grid>div{padding:9px 6px}.vas-home-budget-grid small{font-size:9px}.vas-home-budget-grid strong{font-size:12px}.vas-tax-metrics{gap:7px}.vas-tax-metrics>div{padding:12px 9px}}

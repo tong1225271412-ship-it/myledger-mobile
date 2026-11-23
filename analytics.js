@@ -165,17 +165,40 @@ function renderCategory(rows){
 function budgetAnchor(){return period==='custom'?customTo:cursor;}
 function budgetMonth(){const anchor=budgetAnchor();return `${anchor.getFullYear()}-${z(anchor.getMonth()+1)}`;}
 function renderBudget(rows){
-  const month=budgetMonth(),v=Number(budgets[month])||0;
-  const currentMonth=rows.filter(r=>r.txnDate.startsWith(month));
-  const total=aggregate(currentMonth).net;
+  const month=budgetMonth();
+  const v=window.VascontaTax.rollingBudget(latest,month);
   const anchor=budgetAnchor();
   get('analyticsBudgetName').textContent=`${anchor.getFullYear()}年${anchor.getMonth()+1}月预算`;
-  get('analyticsBudgetValue').textContent=v>0?money(v):'未设置预算';
-  const pct=v>0?Math.max(0,total/v*100):0;
+  if(!v){
+    get('analyticsBudgetValue').textContent='尚未启用';
+    get('analyticsBudgetFill').style.width='0%';
+    get('analyticsBudgetFill').classList.remove('over');
+    get('analyticsBudgetFooter').textContent=`模拟税制自 ${window.VascontaTax.startMonth()} 起生效，之前的账目不追溯征税。`;
+    renderTaxPanel(null,month);
+    return;
+  }
+  get('analyticsBudgetValue').textContent=money(v.budget);
+  const pct=v.budget>0?Math.max(0,v.used/v.budget*100):v.used>0?100:0;
   get('analyticsBudgetFill').style.width=Math.min(100,pct).toFixed(2)+'%';
-  get('analyticsBudgetFill').classList.toggle('over',pct>100);
-  get('analyticsBudgetFooter').textContent=v>0?`已用 ${money(total)} · ${pct.toFixed(1)}% · ${v>=total?'剩余 '+money(v-total):'超出 '+money(total-v)}`:'点击右上角设置每月预算（仅保存在本设备）';
+  get('analyticsBudgetFill').classList.toggle('over',v.remaining<0);
+  get('analyticsBudgetFooter').textContent=`真实支出 ${money(v.spend)} + 冻结 ${money(v.freeze)} = 已用 ${money(v.used)}；${v.remaining>=0?'剩余 '+money(v.remaining):'超出 '+money(-v.remaining)}`;
+  renderTaxPanel(v,month);
 }
+function renderTaxPanel(v,month){
+  const tax=window.VascontaTax;
+  get('vasTaxPeriod').textContent=`${month.slice(0,4)}年${Number(month.slice(5))}月`;
+  get('vasTaxActual').textContent=v?money(v.spend):'—';
+  get('vasTaxFrozen').textContent=v?money(v.freeze):'—';
+  get('vasTaxRemaining').textContent=v?money(v.remaining):'—';
+  get('vasTaxRemaining').classList.toggle('vas-negative',!!v&&v.remaining<0);
+  get('vasTaxNextBudget').textContent=v?money(v.nextBudget):'—';
+  const byCat=tax.monthSummary(latest,month).byCategory;
+  get('vasTaxRows').innerHTML=Object.entries(tax.RATES).map(([name,rate])=>
+    `<div class="vas-tax-row"><span>${safe(name)}</span><small>${rate}%</small><strong>${money(byCat.get(name)||0)}</strong></div>`
+  ).join('');
+  get('vasTaxFootnote').textContent=`税制起始月：${tax.startMonth()}。税款在当月冻结，次月自动解冻并入可用余额；旧记录不追溯征税。`;
+}
+
 function renderInsights(rows,totals,prev,peak,positiveCats,comparable){
   const lines=[];
   const list=[...positiveCats].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
@@ -306,15 +329,6 @@ function setup(){
   document.querySelectorAll('[data-analysis-mode]').forEach(btn=>btn.addEventListener('click',()=>{mode=btn.dataset.analysisMode;render();}));
   get('analyticsPrev').addEventListener('click',()=>{cursor=shiftDate(cursor,-1);render();});
   get('analyticsNext').addEventListener('click',()=>{const next=shiftDate(cursor,1);if(bounds(next).first<=bounds(new Date()).first){cursor=next;render();}});
-  get('analyticsSetBudget').addEventListener('click',()=>{
-    const key=budgetMonth(),anchor=budgetAnchor();const existing=Number(budgets[key])||0;
-    const input=prompt(`设置 ${anchor.getFullYear()} 年 ${anchor.getMonth()+1} 月预算（元）。\n仅此设备保存。留空表示取消本月预算。`,existing?(existing/100).toFixed(2):'');
-    if(input===null)return;
-    if(!input.trim()){delete budgets[key];}
-    else if(/^\d+(\.\d{1,2})?$/.test(input.trim())&&Number(input)>0&&Number(input)<1e9){budgets[key]=Math.round(Number(input)*100);}
-    else{alert('请输入正数金额，最多保留两位小数。');return;}
-    try{localStorage.setItem(budgetKey,JSON.stringify(budgets));}catch(e){alert('预算保存失败：'+e.message);return;}render();
-  });
   get('analyticsExcludeCategories').addEventListener('change',event=>{
     const input=event.target.closest('input[data-exclude-category]');if(!input)return;
     const cat=input.dataset.excludeCategory;
