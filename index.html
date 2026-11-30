@@ -13,7 +13,8 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=0.2.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
-  <title>VASCONTA · 瓦斯科的账本 V0.1.8</title>
+  <link rel="stylesheet" href="./overseas.css?v=0.3.0">
+  <title>VASCONTA · 瓦斯科的账本 V0.3.0</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -37,6 +38,7 @@
         <button type="button" data-view="record">✚ <span>记一笔</span></button>
         <button type="button" data-view="history">☷ <span>流水明细</span></button>
         <button type="button" data-view="analytics">▥ <span>财务分析</span></button>
+        <button type="button" data-view="overseas">◎ <span>海外反预算</span></button>
         <button type="button" data-view="data">⇄ <span>同步与备份</span></button>
       </nav>
       <div class="desktop-note">✦ 个人财务 · 更清晰地看见每一笔</div>
@@ -92,7 +94,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.2.1 12月启用</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.0 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -177,6 +179,31 @@
         <details class="analytics-settings"><summary>统计口径与预算说明 <span>可调整排除的专项类别</span></summary><div class="analytics-settings-body"><p>“基础生活”只排除你在下面勾选的支出类别，退款也按同类别扣减。未标记的偶发开销仍会计入基础生活。设置只保存在本设备，账目本身继续正常云同步。</p><div id="analyticsExcludeCategories" class="analytics-excludes"></div><p>预算也仅保存在本设备，不会自动同步到其他设备。所有分析在本地运行，不会将账目发送到新的分析服务。</p></div></details>
       </section>
 
+      <section class="view" id="overseas" aria-label="海外反预算">
+        <div class="page-heading"><div class="eyebrow">VASCONTA · FOREIGN SETTLEMENT</div><h1>海外反预算</h1><p>按次出差 · 美元结算 · 独立于国内预算 · 暂不征模拟消费税</p></div>
+        <div class="panel" id="ovStorageWarn" hidden>海外数据读取失败，原数据未覆盖。请检查存储或从有效备份恢复。</div>
+        <div class="panel"><label class="field">出差任务<select id="ovPicker"></select></label>
+          <details id="ovNewDetails"><summary>＋ 建立新出差任务</summary><form id="ovNew">
+            <label class="field">任务名称<input id="ovName" value="莫桑比克公务出差" maxlength="100" required></label>
+            <div class="ov-grid"><label class="field">开始日期<input id="ovStartNew" type="date" required></label><label class="field">预计结束日期<input id="ovEndNew" type="date" required></label></div>
+            <div class="ov-grid"><label class="field">1 USD = CNY<input id="ovCnyNew" type="number" min="0.000001" step="any" value="6.7080" required></label><label class="field">1 USD = MZN<input id="ovMznNew" type="number" min="0.000001" step="any" value="63.91" required></label></div>
+            <div class="ov-grid"><label class="field">伙食补助 USD/天<input id="ovMealNew" type="number" min="0" step="0.01" value="50" required></label><label class="field">公杂费 USD/天<input id="ovMiscNew" type="number" min="0" step="0.01" value="35" required></label></div>
+            <div class="ov-grid"><label class="field">最低净收益率 %<input id="ovTargetNew" type="number" min="0" max="100" step="0.01" value="50" required></label><label class="field">暂估房费 MZN/晚<input id="ovHotelNew" type="number" min="0" step="0.01" value="9000" required></label></div>
+            <p>默认参数为已讨论的计划值。创建后固定汇率不变；补助日默认暂估，按实际情况排除不符合条件的日期。</p><div class="form-actions"><button class="primary-btn" type="submit">建立任务并锁定汇率</button></div>
+          </form></details></div>
+        <div id="ovMain" hidden>
+          <div class="ov-hero"><div class="ov-hero-top"><div><strong id="ovTitle"></strong><small id="ovStatus"></small></div><span>USD</span></div><small>累计净收益 · 计划口径</small><div id="ovProfit" class="ov-hero-value">$0.00</div><small id="ovProfitCny"></small><div class="ov-hero-rate" id="ovRates"></div></div>
+          <div class="panel"><div class="panel-title"><h2>反预算执行</h2><span id="ovWarning"></span></div><div class="ov-kpis" id="ovKpis"></div><div class="ov-ratio"><span>当前净收益率</span><strong id="ovRatio"></strong></div><div class="ov-track"><i id="ovMeter"></i><b id="ovMark"></b></div><div class="ov-remain"><small>当前剩余可消费额度（累计滚动）</small><strong id="ovRemain"></strong><span id="ovRemainAlt"></span></div><div class="ov-chart" id="ovChart"></div><p>允许超支并预警。补助以符合领取条件的天数暂估，未到账不等于现金收入。</p></div>
+          <form class="panel" id="ovEntry"><h2>记一笔海外消费</h2><div class="ov-grid"><label class="field">日期<input id="ovDate" type="date" required></label><label class="field">消费类别<select id="ovCategory"></select></label></div><div class="ov-grid"><label class="field">币种<select id="ovCurrency"><option value="MZN">MZN 梅蒂卡尔</option><option value="USD">USD 美元</option><option value="CNY">CNY 人民币</option></select></label><label class="field">原始金额<input id="ovAmount" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required></label></div><label class="field">备注<input id="ovNote" maxlength="300" placeholder="例如：午餐"></label><div class="ov-row"><span>结算金额（不计税）</span><strong id="ovPreview"></strong></div><div class="form-actions"><button id="ovSaveEntry" class="primary-btn" type="submit">保存消费</button><button id="ovCancelEntry" class="soft-btn" type="button" hidden>取消编辑</button></div></form>
+          <div class="panel"><h2>海外消费统计</h2><div class="ov-grid"><label class="field">开始日期<input id="ovFrom" type="date"></label><label class="field">结束日期<input id="ovTo" type="date"></label></div><div class="ov-row"><span>查询期间总消费</span><strong id="ovRangeTotal"></strong></div><div id="ovCategories"></div><div class="ov-row"><span id="ovFilterName">全部类别</span><button id="ovAllCats" type="button" class="ov-textbtn">全部</button></div><div id="ovList"></div></div>
+          <div class="panel"><h2>住宿费暂估</h2><p id="ovHotelDaily"></p><div class="ov-remain"><small>累计暂估（不占个人反预算）</small><strong id="ovHotelEstimate"></strong></div><p>退房后录入实际支付金额及财务核定报销金额。仅经财务确认的真实差额计入最终收益，暂估不是报销凭证。</p>
+            <form id="ovAdjust"><details><summary>调整实际行程 / 补助天数 / 住宿晚数</summary><label class="field">预计或实际结束日期<input id="ovEnd" type="date" required></label><label class="field">不享受包干补助的日期（逗号分隔）<input id="ovExclude" placeholder="2026-12-05, 2026-12-06"></label><label class="field">实际累计住宿晚数（留空按已过夜数估算）<input id="ovNights" type="number" min="0" max="730" step="1" placeholder="自动暂估"></label><div class="form-actions"><button class="soft-btn" type="submit">保存行程调整</button></div></details></form></div>
+          <form class="panel" id="ovSettleForm"><details><summary>出差决算 · 期末调差</summary><p>请先将结束日期改为实际结束日，并确认补助及住宿报销。所有调差均不计税，不修改历史消费。</p><div class="ov-grid"><label class="field">核定全额补助天数<input id="ovSettleDay" type="number" min="0" step="1" required></label><label class="field">实际住宿晚数<input id="ovSettleNights" type="number" min="0" max="730" step="1" required></label></div><div class="ov-grid"><label class="field">实际支付房费 MZN<input id="ovPaid" type="number" min="0" step="0.01" required></label><label class="field">财务核定可报销房费 MZN<input id="ovApproved" type="number" min="0" step="0.01" required></label></div><p>实际支付应如实扣除折扣；不能仅凭折前票面金额确认收益。</p><div class="ov-grid"><label class="field">集团 1 USD = CNY<input id="ovGroupCny" type="number" min="0.000001" step="any" required></label><label class="field">集团 1 USD = MZN<input id="ovGroupMzn" type="number" min="0.000001" step="any" required></label></div><label class="field">其他实际成本调差（CNY，正值增加收益）<input id="ovCostAdj" type="number" step="0.01" value="0" required></label><p>如有实际换汇或其他核定成本差额，按凭证填写一次；无差额填0，避免重复核算。</p><div id="ovSettlementPreview" class="ov-remain"></div><label class="ov-check"><input type="checkbox" id="ovConfirm" required> 我确认实际支付、集团汇率及财务核定报销金额真实有效。</label><div class="form-actions"><button class="primary-btn" type="submit">确认决算并结束任务</button></div></details></form>
+          <div class="panel" id="ovFinal" hidden></div>
+        </div>
+        <div class="panel"><h2>海外数据备份</h2><p>本版海外数据独立保存于本机，不参与原国内 Firebase 同步与国内 JSON 备份。建议单独导出备份。</p><button id="ovExport" class="soft-btn full" type="button">导出海外 JSON 备份</button><label class="file-btn secondary">恢复海外 JSON 备份<input type="file" id="ovImport" accept=".json,application/json" hidden></label></div>
+      </section>
+
       <section class="view" id="data" aria-label="备份与交换">
         <div class="page-heading"><div class="eyebrow">云端与本地</div><h1>同步与备份</h1><p>云同步可选；原有 CSV 和 JSON 备份依然保留。</p></div>
         <div class="panel cloud-panel">
@@ -206,6 +233,7 @@
       <button type="button" data-view="record"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>记一笔</span></button>
       <button type="button" data-view="history"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>流水</span></button>
       <button type="button" data-view="analytics"><svg viewBox="0 0 24 24"><path d="M4 19V11M10 19V5M16 19v-9M22 19V3"/></svg><span>分析</span></button>
+      <button type="button" data-view="overseas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span>海外</span></button>
       <button type="button" data-view="data"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg><span>交换</span></button>
     </nav>
   </div>
@@ -214,6 +242,7 @@
   <script defer src="./tax.js?v=0.2.1"></script>
   <script defer src="./app.js?v=0.2.1"></script>
   <script defer src="./analytics.js?v=0.2.1"></script>
+  <script defer src="./overseas.js?v=0.3.0"></script>
   <script type="module" src="./cloud.js?v=0.1.5"></script>
 </body>
 </html>
