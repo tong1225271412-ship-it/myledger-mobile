@@ -35,23 +35,43 @@ async function recordMutation(record, deleted=false){
 async function readOps(){return new Promise((resolve,reject)=>{const req=database.transaction('syncOps','readonly').objectStore('syncOps').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function dropOpIfSame(uid,changedAt){return new Promise((resolve,reject)=>{const tx=database.transaction('syncOps','readwrite'),store=tx.objectStore('syncOps');const req=store.get(uid);req.onsuccess=()=>{if(req.result?.changedAt===changedAt)store.delete(uid);};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 async function queueHistory(owner){return new Promise((resolve,reject)=>{const tx=database.transaction('syncOps','readwrite'),store=tx.objectStore('syncOps');const timestamp=new Date().toISOString();for(const r of records){if(!r.cloudOwner || r.cloudOwner===owner)store.put({uid:r.uid,owner,kind:'upsert',changedAt:timestamp,payload:r});}tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+// A legacy cloud record can omit tax fields. Preserve known tax only when
+// the taxable basis is identical; never guess tax for changed or exempt records.
+function mergeCloudTax(old,remote){
+  if(old && !Number.isSafeInteger(remote.taxCents) && Number.isSafeInteger(old.taxCents) &&
+     ['txnDate','txnType','amountCents','category'].every(k=>old[k]===remote[k])){
+    return {...remote,taxCents:old.taxCents,taxRatePct:Number.isFinite(old.taxRatePct)?old.taxRatePct:0};
+  }
+  return remote;
+}
 async function applyCloudDocs(owner,remoteList,authoritative){
   if(cloudOwner()!==owner)return;
   const remote=new Map(remoteList.map(r=>[r.uid,r]));
-  const pending=new Set((await readOps()).filter(x=>x.owner===owner).map(x=>x.uid));
-  const locals=records.map(r=>({...r}));
   await new Promise((resolve,reject)=>{
-    const tx=database.transaction('transactions','readwrite');
-    const rows=tx.objectStore('transactions');
-    for(const r of remoteList){
-      if(pending.has(r.uid))continue;
-      const old=locals.find(x=>x.uid===r.uid);
-      if(old && old.cloudOwner && old.cloudOwner!==owner)continue;
-      rows.put({...r,cloudOwner:owner});
+    const tx=database.transaction(['transactions','syncOps'],'readwrite');
+    const rows=tx.objectStore('transactions'),ops=tx.objectStore('syncOps');
+    const lr=rows.getAll(),pr=ops.getAll();
+    let locals,pending;
+    function apply(){
+      if(!locals||!pending)return;
+      if(cloudOwner()!==owner)return;
+      const byId=new Map(locals.map(r=>[r.uid,r]));
+      for(const r of remoteList){
+        if(pending.has(r.uid))continue;
+        const old=byId.get(r.uid);
+        if(old && old.cloudOwner && old.cloudOwner!==owner)continue;
+        const merged={...mergeCloudTax(old,r),cloudOwner:owner};
+        rows.put(merged);
+        if(authoritative&&!Number.isSafeInteger(r.taxCents)&&Number.isSafeInteger(merged.taxCents)){
+          ops.put({uid:r.uid,owner,kind:'upsert',changedAt:new Date().toISOString(),payload:merged});
+        }
+      }
+      if(authoritative)for(const r of locals){
+        if(r.cloudOwner===owner&&!remote.has(r.uid)&&!pending.has(r.uid))rows.delete(r.uid);
+      }
     }
-    if(authoritative)for(const r of locals){
-      if(r.cloudOwner===owner&&!remote.has(r.uid)&&!pending.has(r.uid))rows.delete(r.uid);
-    }
+    lr.onsuccess=()=>{locals=lr.result;apply();};
+    pr.onsuccess=()=>{pending=new Set(pr.result.map(x=>x.uid));apply();};
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
   });
   await refresh();
@@ -137,5 +157,47 @@ function previewRecords(incoming){const savedUid=new Set(records.map(r=>r.uid));
 async function fromFileText(file){const buffer=await file.arrayBuffer();let text=new TextDecoder('utf-8').decode(buffer);if(text.includes('\uFFFD')){try{const other=new TextDecoder('gb18030').decode(buffer);if(!other.includes('\uFFFD'))text=other;}catch{}}return text;}
 async function importCsvFile(file){try{if(!file)return;if(file.size>15*1024*1024)throw Error('文件过大，请拆分后导入。');const rows=parseCsv(await fromFileText(file));if(rows.length>10000)throw Error('一次最多导入10000笔。');const incoming=rows.map((row,i)=>{try{return rowToRecord(row);}catch(e){throw Error(`第 ${i+2} 行：${e.message}`);}});const preview=previewRecords(incoming);pendingCsv=preview.fresh;const div=$('csvPreview');div.replaceChildren();const p=document.createElement('div');p.textContent=`文件共 ${incoming.length} 笔；可新增 ${preview.fresh.length} 笔；匹配重复 ${preview.duplicates} 笔。新增净消费：${money(preview.fresh.reduce((s,r)=>s+signCents(r),0))}。`;div.append(p);const tip=document.createElement('p');tip.textContent='导入会合并新记录，不会修改已有记录。若你在两端修改了相同账目，仍需人工检查重复。';div.append(tip);const btn=document.createElement('button');btn.className='primary-btn';btn.textContent='确认导入 '+preview.fresh.length+' 笔';btn.disabled=preview.fresh.length===0;btn.addEventListener('click',async()=>{try{for(const r of pendingCsv)await recordMutation(r);notifyCloud();pendingCsv=null;div.classList.add('hidden');$('csvInput').value='';await refresh();toast('历史账目导入成功');}catch(err){alert('导入失败：'+err.message);}});div.append(btn);div.classList.remove('hidden');}catch(err){alert('无法读取 CSV：'+err.message);$('csvInput').value='';}}
 async function restoreJsonFile(file){try{if(!file||file.size>20*1024*1024)throw Error('备份文件无效或过大。');const value=JSON.parse(await fromFileText(file));if(value.app!=='MyLedgerMobile'||value.version!==1||!Array.isArray(value.records))throw Error('不是受支持的 MyLedger Mobile 备份。');if(value.records.length>10000)throw Error('备份超过记录数上限。');const incoming=value.records.map(r=>{const checked=rowToRecord({'日期':r.txnDate,'类型':TYPES[r.txnType],'金额(元)':(r.amountCents/100).toFixed(2),'类别':r.category,'支付方式':r.payment,'备注':r.note,'记录UID':r.uid,'编号':r.sourceId||''});return{...checked,createdAt:r.createdAt||checked.createdAt,updatedAt:r.updatedAt||checked.updatedAt,...(Number.isSafeInteger(r.taxCents)?{taxCents:r.taxCents,taxRatePct:r.taxRatePct||0}:{})};});const preview=previewRecords(incoming);if(!confirm(`备份含 ${incoming.length} 笔记录，将合并其中 ${preview.fresh.length} 笔新记录。已有记录不覆盖。继续吗？`))return;for(const r of preview.fresh)await recordMutation(r);notifyCloud();await refresh();toast(`已恢复 ${preview.fresh.length} 笔记录`);}catch(err){alert('恢复失败：'+err.message);}finally{$('jsonInput').value='';}}
-async function init(){try{database=await openDatabase();$('txnDate').value=iso(new Date());updateDateDisplay();changeType('expense');$('txnDate').addEventListener('input',updateDateDisplay);$('txnDate').addEventListener('change',()=>{updateDateDisplay();updateTaxPreview();});$('txnDate').addEventListener('input',updateTaxPreview);$('amount').addEventListener('input',updateTaxPreview);$('category').addEventListener('change',updateTaxPreview);document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>showView(btn.dataset.view)));document.querySelectorAll('.type-tab').forEach(btn=>btn.addEventListener('click',()=>changeType(btn.dataset.type)));$('entryForm').addEventListener('submit',saveRecord);$('cancelEdit').addEventListener('click',resetForm);$('historyRange').addEventListener('change',renderHistory);$('historyType').addEventListener('change',renderHistory);$('csvInput').addEventListener('change',e=>importCsvFile(e.target.files[0]));$('jsonInput').addEventListener('change',e=>restoreJsonFile(e.target.files[0]));$('exportCsv').addEventListener('click',()=>{download(`MyLedger_手机导出_${filenameStamp()}.csv`,toCsv(records),'text/csv;charset=utf-8');toast('已生成 CSV，请保存到“文件”App');});$('backupJson').addEventListener('click',()=>{download(`MyLedger_手机完整备份_${filenameStamp()}.json`,JSON.stringify({app:'MyLedgerMobile',version:1,exportedAt:new Date().toISOString(),records},null,2),'application/json;charset=utf-8');$('backupStatus').textContent='已生成备份文件，请确认已存入“文件”App。';toast('备份文件已生成');});await refresh();if('storage' in navigator&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});window.dispatchEvent(new Event('myledger:ready'));updateTaxPreview();$('connection').textContent=navigator.onLine?'✓ 离线可用':'✓ 正在离线使用';window.addEventListener('online',()=>$('connection').textContent='✓ 离线可用');window.addEventListener('offline',()=>$('connection').textContent='✓ 正在离线使用');}catch(e){alert('初始化失败：'+e.message);}}
+function taxRecoveryCandidates(items){
+  return items.filter(r=>r.txnType==='expense' && r.txnDate.slice(0,7)>=TAX.startMonth() &&
+    !Number.isSafeInteger(r.taxCents) && TAX.calcTax(r.txnType,r.category,r.amountCents,r.txnDate)>0);
+}
+function showTaxRecovery(){
+  const list=$('taxRecoveryList');list.replaceChildren();
+  const candidates=taxRecoveryCandidates(records);
+  const msg=document.createElement('p');msg.textContent=candidates.length?`发现 ${candidates.length} 笔缺失税额的应税候选记录。仅勾选确认原本应征税的记录；旧导入免税账目不要勾选。`:'没有发现缺失税额的应税候选记录（已有明确零税款的记录不会自动补税）。';list.append(msg);
+  if(!candidates.length)return;
+  const selected=new Map();
+  const summary=document.createElement('p');const update=()=>{summary.textContent=`已选 ${selected.size} 笔 · 预计恢复 ${money([...selected.values()].reduce((s,r)=>s+TAX.calcTax(r.txnType,r.category,r.amountCents,r.txnDate),0))}`;};
+  for(const r of candidates){
+    const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #dfe6ee;overflow-wrap:anywhere;';
+    const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:20px;height:20px;flex-shrink:0;';
+    const detail=document.createElement('span');detail.textContent=`${r.txnDate} · ${r.category} · ${money(r.amountCents)} · 待恢复 ${money(TAX.calcTax(r.txnType,r.category,r.amountCents,r.txnDate))}${r.note?' · '+r.note:''}`;
+    cb.addEventListener('change',()=>{if(cb.checked)selected.set(r.uid,r);else selected.delete(r.uid);update();});label.append(cb,detail);list.append(label);
+  }
+  list.append(summary);update();
+  const btn=document.createElement('button');btn.type='button';btn.className='primary-btn';btn.textContent='确认恢复所选税款';list.append(btn);
+  btn.addEventListener('click',async()=>{
+    if(!selected.size){alert('请先勾选需要恢复的记录。');return;}
+    if(!confirm('确认这些记录原本应征税，并已保存 JSON 备份？仅补齐缺失税额，不新增或重复消费。'))return;
+    btn.disabled=true;
+    try{
+      let count=0;
+      // Re-read and update within the same transaction so incoming cloud snapshots cannot race this repair.
+      await new Promise((resolve,reject)=>{
+        const tx=database.transaction(['transactions','syncOps'],'readwrite'),rows=tx.objectStore('transactions'),ops=tx.objectStore('syncOps'),owner=cloudOwner();
+        for(const [uid,expected] of selected){
+          const req=rows.get(uid);req.onsuccess=()=>{
+            const r=req.result;
+            if(!r||!taxRecoveryCandidates([r]).length||!['txnDate','txnType','amountCents','category'].every(k=>r[k]===expected[k])||(r.cloudOwner&&r.cloudOwner!==owner))return;
+            const now=new Date().toISOString(),fixed={...r,taxCents:TAX.calcTax(r.txnType,r.category,r.amountCents,r.txnDate),taxRatePct:TAX.RATES[r.category],updatedAt:now};
+            rows.put(fixed);if(owner)ops.put({uid,owner,kind:'upsert',changedAt:now,payload:fixed});count++;
+          };
+        }
+        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+      });
+      await refresh();notifyCloud();showTaxRecovery();toast(`已恢复 ${count} 笔税款`);
+    }catch(err){alert('恢复失败：'+err.message);}finally{btn.disabled=false;}
+  });
+}
+async function init(){try{database=await openDatabase();$('txnDate').value=iso(new Date());updateDateDisplay();changeType('expense');$('txnDate').addEventListener('input',updateDateDisplay);$('txnDate').addEventListener('change',()=>{updateDateDisplay();updateTaxPreview();});$('txnDate').addEventListener('input',updateTaxPreview);$('amount').addEventListener('input',updateTaxPreview);$('category').addEventListener('change',updateTaxPreview);document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>showView(btn.dataset.view)));document.querySelectorAll('.type-tab').forEach(btn=>btn.addEventListener('click',()=>changeType(btn.dataset.type)));$('entryForm').addEventListener('submit',saveRecord);$('cancelEdit').addEventListener('click',resetForm);$('historyRange').addEventListener('change',renderHistory);$('historyType').addEventListener('change',renderHistory);$('csvInput').addEventListener('change',e=>importCsvFile(e.target.files[0]));$('jsonInput').addEventListener('change',e=>restoreJsonFile(e.target.files[0]));$('exportCsv').addEventListener('click',()=>{download(`MyLedger_手机导出_${filenameStamp()}.csv`,toCsv(records),'text/csv;charset=utf-8');toast('已生成 CSV，请保存到“文件”App');});$('backupJson').addEventListener('click',()=>{download(`MyLedger_手机完整备份_${filenameStamp()}.json`,JSON.stringify({app:'MyLedgerMobile',version:1,exportedAt:new Date().toISOString(),records},null,2),'application/json;charset=utf-8');$('backupStatus').textContent='已生成备份文件，请确认已存入“文件”App。';toast('备份文件已生成');});$('scanTaxRecovery').addEventListener('click',showTaxRecovery);await refresh();if('storage' in navigator&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});window.dispatchEvent(new Event('myledger:ready'));updateTaxPreview();$('connection').textContent=navigator.onLine?'✓ 离线可用':'✓ 正在离线使用';window.addEventListener('online',()=>$('connection').textContent='✓ 离线可用');window.addEventListener('offline',()=>$('connection').textContent='✓ 正在离线使用');}catch(e){alert('初始化失败：'+e.message);}}
 document.addEventListener('DOMContentLoaded',init);

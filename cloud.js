@@ -131,7 +131,8 @@ async function drain(){
        amountCents:op.payload.amountCents,category:op.payload.category,
        payment:op.payload.payment,note:op.payload.note||'',
        createdAt:op.payload.createdAt,updatedAt:op.payload.updatedAt,
-       sourceId:op.payload.sourceId||''
+       sourceId:op.payload.sourceId||'',
+       ...(Number.isSafeInteger(op.payload.taxCents)?{taxCents:op.payload.taxCents,taxRatePct:Number.isFinite(op.payload.taxRatePct)?op.payload.taxRatePct:0}:{})
      });
      await bridge().dropOpIfSame(op.uid,op.changedAt);
    }
