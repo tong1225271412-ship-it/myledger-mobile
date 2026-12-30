@@ -16,7 +16,10 @@
   <link rel="stylesheet" href="./overseas.css?v=0.3.3">
   <link rel="stylesheet" href="./pool.css?v=0.3.6.4">
   <link rel="stylesheet" href="./housing.css?v=0.3.6.2">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.6.4</title>
+  <link rel="stylesheet" href="./privacy.css?v=0.3.7">
+  <title>VASCONTA · 瓦斯科的账本 V0.3.7</title>
+  <script>try{if(localStorage.getItem("vasconta-privacy-v1")!==null)document.documentElement.classList.add("vc-protected")}catch(e){document.documentElement.classList.add("vc-protected")}</script>
+  <style>html.vc-protected .app-shell,html.vc-protected #vascontaSplash,html.vc-protected #toast{visibility:hidden!important;opacity:0!important;pointer-events:none!important}html.vc-protected #vcPrivacyGate{display:flex!important}</style>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -100,7 +103,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.6.4 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.7 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -296,7 +299,7 @@
       </section>
 
       <section class="view wealth-view" id="wealth" aria-label="资产管理">
-        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.6.4 · CNY</span></div>
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.7 · CNY</span></div>
         <div id="wealthError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel wealth-setup" id="wealthSetup" hidden>
           <div class="pool-section-title"><h2>建立资产档案</h2><span>一次性初始化</span></div>
@@ -336,6 +339,32 @@
 
       <section class="view" id="data" aria-label="备份与交换">
         <div class="page-heading"><div class="eyebrow">云端与本地</div><h1>同步与备份</h1><p>云同步可选；原有 CSV 和 JSON 备份依然保留。</p></div>
+        <section class="panel vc-settings" aria-labelledby="vcSettingsTitle">
+          <div class="vc-settings-head"><div><h2 id="vcSettingsTitle">隐私与安全</h2><p id="vcStatus">正在检查应用锁…</p></div><span class="vc-badge" id="vcBadge">—</span></div>
+          <p id="vcSettingHint">离线应用锁；不改变原有账本数据。</p>
+          <div class="vc-actions" id="vcOffActions" hidden><button class="primary-btn" type="button" id="vcStartSetup">设置应用密码</button></div>
+          <div id="vcOnActions" hidden>
+            <div class="vc-info-row"><span>自动锁定</span><strong>后台 30 秒</strong></div>
+            <div class="vc-info-row"><span>后台隐私遮罩</span><strong>已开启</strong></div>
+            <div class="vc-actions"><button class="primary-btn" type="button" id="vcLockNow">立即锁定</button><button class="soft-btn" type="button" id="vcStartChange">修改密码</button><button class="soft-btn" type="button" id="vcStartDisable">关闭应用锁</button></div>
+          </div>
+          <form id="vcSettingsForm" class="vc-form" hidden autocomplete="off">
+            <h3 id="vcSettingsFormTitle"></h3>
+            <label class="field" id="vcOldWrap" hidden>当前密码<input id="vcOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="六位数字"></label>
+            <div id="vcNewWrap"><label class="field">新密码<input id="vcNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="六位数字"></label><label class="field">确认新密码<input id="vcRepeat" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="再次输入"></label></div>
+            <p id="vcSettingsError" class="vc-error" role="alert" hidden></p>
+            <div class="vc-actions" id="vcSettingsBtns"><button class="soft-btn" type="button" id="vcCancelSettings">取消</button><button class="primary-btn" type="submit" id="vcSettingsSubmit">下一步</button></div>
+          </form>
+          <div id="vcRecoverySetup" class="vc-recovery-box" hidden>
+            <h3>保存恢复码</h3><p>遗忘密码时可用此恢复码重设密码。仅在此处显示一次，请记录在安全的其他设备或密码管理器内，不要只保存在本手机。</p>
+            <code id="vcRecoveryCode"></code>
+            <label class="vc-check"><input type="checkbox" id="vcRecoverySaved"><span>我已妥善保存恢复码</span></label>
+            <div class="vc-actions"><button class="soft-btn" type="button" id="vcCancelRecovery">取消</button><button class="primary-btn" type="button" id="vcEnable" disabled>确认启用</button></div>
+            <p id="vcEnableError" class="vc-error" role="alert" hidden></p>
+          </div>
+          <p id="vcNotice" class="vc-notice" role="status" hidden></p>
+          <p class="fine-print">应用锁仅防止直接打开网页查看；不加密本地账本或既有备份。请保留 iPhone 系统锁屏及安全备份。</p>
+        </section>
         <div class="panel cloud-panel">
           <h2>☁ 我的云端账本 <span class="cloud-pill" id="cloudState">未登录</span></h2>
           <p>使用 Firebase 的专属账号登录。首次启用之前，本地账目不会被自动上传或覆盖。</p>
@@ -369,7 +398,32 @@
       <button type="button" data-view="data"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg><span>交换</span></button>
     </nav>
   </div>
+  <section id="vcPrivacyGate" class="vc-gate" aria-label="VASCONTA 应用锁" hidden>
+    <div class="vc-gate-card">
+      <img src="./icons/icon-192.png" alt="" class="vc-logo" width="66" height="66">
+      <div class="vc-brand">VASCONTA</div><p class="vc-subtitle">瓦斯科的账本</p>
+      <div id="vcGateBody">
+        <h1 id="vcGateTitle">正在检查应用锁…</h1>
+        <p id="vcGateText">个人财务隐私保护</p>
+        <form id="vcUnlockForm" class="vc-form" autocomplete="off" hidden>
+          <label class="field">应用密码<input id="vcUnlockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="输入六位数字" required></label>
+          <button type="submit" class="primary-btn" id="vcUnlockBtn">解锁</button>
+          <button type="button" class="vc-link" id="vcForgot">忘记密码？</button>
+        </form>
+        <form id="vcResetForm" class="vc-form" autocomplete="off" hidden>
+          <label class="field">恢复码<input id="vcResetCode" type="password" maxlength="39" autocapitalize="off" autocomplete="off" placeholder="输入保存的恢复码" required></label>
+          <label class="field">新密码<input id="vcResetPin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="六位数字" required></label>
+          <label class="field">确认新密码<input id="vcResetRepeat" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="再次输入" required></label>
+          <button type="submit" class="primary-btn" id="vcResetBtn">重设密码并解锁</button>
+          <button type="button" class="vc-link" id="vcBackUnlock">返回密码解锁</button>
+        </form>
+        <p id="vcGateError" class="vc-error" role="alert" hidden></p>
+      </div>
+      <p class="vc-gate-foot">V0.3.7 · 离线应用锁</p>
+    </div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script defer src="./privacy.js?v=0.3.7"></script>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./tax.js?v=0.2.1"></script>
   <script defer src="./app.js?v=0.3.6"></script>

@@ -1,0 +1,37 @@
+/* V0.3.7 local interface lock */
+.vc-settings [hidden],.vc-gate [hidden]{display:none!important}
+#vcPrivacyGate[hidden]{display:none}
+.vc-settings{min-width:0}
+.vc-settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.vc-settings-head h2{margin:0;color:#173a60;font-size:17px}
+.vc-settings-head p{margin:4px 0;color:#526c8c}
+.vc-badge{flex:none;font-size:11px;font-weight:700;border-radius:99px;background:#e8eef6;color:#60748d;padding:7px 11px}
+.vc-badge.is-on{background:#e4f5ee;color:#087964}
+.vc-info-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #eaf0f6;padding:13px 0;color:#526d88;font-size:13px}
+.vc-info-row strong{color:#183752}
+.vc-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.vc-actions>button{flex:1 1 110px;min-width:0;min-height:44px;font-size:13px}
+.vc-form h3,.vc-recovery-box h3{font-size:15px;color:#163756;margin:0 0 8px}
+.vc-settings .vc-form,.vc-recovery-box{margin-top:16px;border:1px solid #dce7f1;background:#f8fbff;padding:14px;border-radius:14px;min-width:0}
+.vc-form .field{display:block;width:100%;min-width:0}
+.vc-form .field input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:48px;min-height:48px;padding:0 12px;font-size:16px}
+.vc-recovery-box code{display:block;overflow-wrap:anywhere;word-break:break-all;background:#eaf1fa;border:1px solid #dce7f1;color:#153a63;padding:14px;font-size:16px;font-weight:700;line-height:1.65;border-radius:10px;margin:12px 0;user-select:all}
+.vc-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:#3f5d7e;line-height:1.5}
+.vc-check input{width:20px;height:20px;flex:none;accent-color:#168781;margin:0}
+.vc-settings .vc-error,.vc-gate .vc-error{font-size:13px;color:#a22e40!important;background:#fff1f2;border-radius:10px;padding:10px;margin-top:12px;overflow-wrap:anywhere}
+.vc-settings .vc-notice{color:#087564;font-weight:650;font-size:13px}
+.vc-settings button:disabled,.vc-gate button:disabled{opacity:.5;cursor:not-allowed}
+html.vc-protected,html.vc-protected body{overflow:hidden}
+.vc-gate{position:fixed;z-index:1000000;inset:0;display:flex;align-items:center;justify-content:center;overflow:auto;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at top right,#e2fcf8,#edf4fe 65%,#e9eff9);color:#153654}
+.vc-gate-card{width:100%;max-width:360px;min-width:0;margin:auto;text-align:center;box-sizing:border-box;padding:28px 22px;background:#fff;border:1px solid #dce7f4;border-radius:25px;box-shadow:0 14px 45px #16365b20}
+.vc-logo{display:block;width:66px;height:66px;border-radius:18px;margin:0 auto 13px}
+.vc-brand{font-size:24px;font-weight:780;letter-spacing:1px;color:#16385d}
+.vc-subtitle{font-size:12px;color:#768aa3;margin:3px 0 22px}
+.vc-gate h1{font-size:20px;margin:0 0 7px;color:#16385d}
+.vc-gate #vcGateText{font-size:12px;color:#7185a0;line-height:1.6;margin:0 0 13px}
+.vc-gate .vc-form{text-align:left}
+.vc-gate .vc-form .field{margin:13px 0}
+.vc-gate .vc-form .primary-btn{display:block;width:100%;margin-top:16px;min-height:46px}
+.vc-gate .vc-link{display:block;width:100%;background:none;border:0;color:#2468b2;padding:13px 4px;font-size:13px;text-align:center}
+.vc-gate-foot{font-size:11px;color:#8b9db0;margin:22px 0 0}
+@media(max-width:350px){.vc-gate-card{padding:20px 15px}.vc-gate{padding-left:12px;padding-right:12px}.vc-actions>button{flex-basis:95px}}
