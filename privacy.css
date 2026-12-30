@@ -35,3 +35,7 @@ html.vc-protected,html.vc-protected body{overflow:hidden}
 .vc-gate .vc-link{display:block;width:100%;background:none;border:0;color:#2468b2;padding:13px 4px;font-size:13px;text-align:center}
 .vc-gate-foot{font-size:11px;color:#8b9db0;margin:22px 0 0}
 @media(max-width:350px){.vc-gate-card{padding:20px 15px}.vc-gate{padding-left:12px;padding-right:12px}.vc-actions>button{flex-basis:95px}}
+/* V0.3.8: optional system authenticator, separate from the PIN. */
+.vc-face-unlock{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border:1px solid #c5daef;background:#eaf4fc;color:#165a97;border-radius:13px;padding:11px 8px;font-size:14px;font-weight:700}
+.vc-face-unlock svg{width:23px;height:23px;flex:none}
+.vc-face-test{display:block;width:100%;margin-top:12px}

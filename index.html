@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="./overseas.css?v=0.3.3">
   <link rel="stylesheet" href="./pool.css?v=0.3.6.4">
   <link rel="stylesheet" href="./housing.css?v=0.3.6.2">
-  <link rel="stylesheet" href="./privacy.css?v=0.3.7">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.7</title>
+  <link rel="stylesheet" href="./privacy.css?v=0.3.8">
+  <title>VASCONTA · 瓦斯科的账本 V0.3.8</title>
   <script>try{if(localStorage.getItem("vasconta-privacy-v1")!==null)document.documentElement.classList.add("vc-protected")}catch(e){document.documentElement.classList.add("vc-protected")}</script>
   <style>html.vc-protected .app-shell,html.vc-protected #vascontaSplash,html.vc-protected #toast{visibility:hidden!important;opacity:0!important;pointer-events:none!important}html.vc-protected #vcPrivacyGate{display:flex!important}</style>
 </head>
@@ -103,7 +103,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.7 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.8 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -299,7 +299,7 @@
       </section>
 
       <section class="view wealth-view" id="wealth" aria-label="资产管理">
-        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.7 · CNY</span></div>
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.8 · CNY</span></div>
         <div id="wealthError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel wealth-setup" id="wealthSetup" hidden>
           <div class="pool-section-title"><h2>建立资产档案</h2><span>一次性初始化</span></div>
@@ -346,6 +346,10 @@
           <div id="vcOnActions" hidden>
             <div class="vc-info-row"><span>自动锁定</span><strong>后台 30 秒</strong></div>
             <div class="vc-info-row"><span>后台隐私遮罩</span><strong>已开启</strong></div>
+            <div class="vc-info-row"><span>系统快速解锁（Face ID）</span><strong id="vcFaceState">未开启</strong></div>
+            <p id="vcFaceHint" class="fine-print">仅在设备支持时启用；系统可能使用设备密码验证，应用密码始终保留。</p>
+            <div class="vc-actions"><button class="soft-btn" type="button" id="vcFaceSetup">开启 Face ID</button><button class="soft-btn" type="button" id="vcFaceDisable" hidden>关闭 Face ID</button></div>
+            <div id="vcFaceReady" class="vc-recovery-box" hidden><h3>绑定系统验证</h3><p>已核对应用密码。点击下方按钮调起系统通行密钥验证；完成后再试一次系统解锁。若设备不支持，继续使用原密码。</p><div class="vc-actions"><button class="soft-btn" type="button" id="vcFaceCancel">取消</button><button class="primary-btn" type="button" id="vcFaceRegister">开始绑定</button></div><button class="primary-btn vc-face-test" type="button" id="vcFaceTest" hidden>验证并启用</button><p id="vcFaceError" class="vc-error" role="alert" hidden></p></div>
             <div class="vc-actions"><button class="primary-btn" type="button" id="vcLockNow">立即锁定</button><button class="soft-btn" type="button" id="vcStartChange">修改密码</button><button class="soft-btn" type="button" id="vcStartDisable">关闭应用锁</button></div>
           </div>
           <form id="vcSettingsForm" class="vc-form" hidden autocomplete="off">
@@ -406,6 +410,7 @@
         <h1 id="vcGateTitle">正在检查应用锁…</h1>
         <p id="vcGateText">个人财务隐私保护</p>
         <form id="vcUnlockForm" class="vc-form" autocomplete="off" hidden>
+          <button type="button" class="vc-face-unlock" id="vcFaceUnlock" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M9 9v1m6-1v1m-3-1v4h-1m-3 3c2 2 6 2 8 0"/></svg><span>使用 Face ID / 系统验证</span></button>
           <label class="field">应用密码<input id="vcUnlockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="输入六位数字" required></label>
           <button type="submit" class="primary-btn" id="vcUnlockBtn">解锁</button>
           <button type="button" class="vc-link" id="vcForgot">忘记密码？</button>
@@ -419,11 +424,12 @@
         </form>
         <p id="vcGateError" class="vc-error" role="alert" hidden></p>
       </div>
-      <p class="vc-gate-foot">V0.3.7 · 离线应用锁</p>
+      <p class="vc-gate-foot">V0.3.8 · 离线应用锁</p>
     </div>
   </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script defer src="./privacy.js?v=0.3.7"></script>
+  <script defer src="./face.js?v=0.3.8"></script>
+  <script defer src="./privacy.js?v=0.3.8"></script>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./tax.js?v=0.2.1"></script>
   <script defer src="./app.js?v=0.3.6"></script>
