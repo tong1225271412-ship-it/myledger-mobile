@@ -1,4 +1,4 @@
-/* VASCONTA V0.3.5 – original-currency balances, fixed internal valuation. */
+/* VASCONTA V0.3.6.3 – original-currency balances, fixed internal valuation. */
 (()=>{
 'use strict';
 const KEY='vasconta-fund-pool-v2', OLD='vasconta-fund-pool-v1', CS=['CNY','USD','MZN'], LIM=1e12;
@@ -29,7 +29,7 @@ function validate(x){
  for(const c of x.closes){if(!c||c.month!==m||m>=todayMonth()||!vec(c.actual)||!vec(c.opening)||!vec(c.income)||!vec(c.expense)||!vec(c.refund)||!vec(c.fx,true)||!vec(c.overseas)||typeof c.confirmedAt!=='string')throw Error('月结记录不连续或格式无效。');m=shift(m,1);}
  return clone(x);
 }
-let state=null,raw=null,legacy=null,error='',records=[],selected=null,ready=false,ledgerReady=false,lastMonth=null,lastSignature='',fundingError='',assetPending=null,fxEdit=null,otherEdit=null;
+let state=null,raw=null,legacy=null,error='',records=[],selected=null,ready=false,ledgerReady=false,lastMonth=null,lastSignature='',fundingError='',assetPending=null,fxEdit=null,otherEdit=null,openingEditRaw=null;
 function load(){
  try{raw=localStorage.getItem(KEY);state=raw?validate(JSON.parse(raw)):null;error='';legacy=null;
  if(!state&&raw===null){const old=localStorage.getItem(OLD);if(old){const x=JSON.parse(old);if(x.version!==1||!validMonth(x.startMonth)||!validC(x.openingCents)||!Array.isArray(x.closes)||x.closes.some((c,i)=>c.month!==shift(x.startMonth,i)||!validC(c.actualCents)))throw Error('旧版资金池格式异常，请先保留旧备份。');legacy={month:shift(x.startMonth,x.closes.length),balance:x.closes.at(-1)?.actualCents??x.openingCents,count:x.closes.length};}}}
@@ -69,6 +69,26 @@ const txt=(id,v)=>{$(id).textContent=v;};
 function amt(id,v,c='CNY',sign=false){const n=$(id);n.textContent=sign?signed(v,c):money(v,c);n.classList.remove('pool-positive','pool-negative');if(sign&&v!==0)n.classList.add(v>0?'pool-positive':'pool-negative');}
 function showError(msg){txt('poolError',msg);$('poolError').hidden=!msg;}
 function updateStart(){try{amt('poolStartTotal',total(readVec('poolStart')));}catch{txt('poolStartTotal','—');}txt('poolSetupHint',monthText($('poolStartMonth').value)+'1日期初盘点；此前流水不纳入新版。');}
+function openingEditError(msg){txt('poolOpeningEditError',msg);$('poolOpeningEditError').hidden=!msg;}
+function updateOpeningEdit(){
+ openingEditError('');
+ try{amt('poolEditTotal',total(readVec('poolEdit')));}
+ catch{txt('poolEditTotal','—');}
+}
+function closeOpeningEdit(){
+ openingEditRaw=null;$('poolOpeningEditForm').hidden=true;
+ $('poolEditOpening').setAttribute('aria-expanded','false');openingEditError('');
+}
+function openOpeningEdit(){
+ if(!state)return;
+ openingEditRaw=raw;
+ for(const c of CS)$('poolEdit'+c).value=(state.opening[c]/100).toFixed(2);
+ txt('poolOpeningEditDate',monthText(state.startMonth)+'1日 · 首次盘点原币余额');
+ txt('poolOpeningEditHint',state.closes.length?'只更正首次盘点，不新增收支。已结算的首月将提示重新核对，已确认的实际期末余额保持不变。':'只更正首次盘点，不新增收支；账面余额及净资产自动重算。');
+ $('poolOpeningEditNotice').hidden=true;
+ $('poolOpeningEditForm').hidden=false;$('poolEditOpening').setAttribute('aria-expanded','true');
+ updateOpeningEdit();$('poolOpeningEditForm').scrollIntoView?.({block:'nearest'});
+}
 function updateFx(){try{const a=parse($('poolFxMzn').value);if(!a||a%10)throw Error();amt('poolFxPreview',($('poolDirection').value==='buy'?-1:1)*a/10,'CNY',true);}catch{txt('poolFxPreview','—');}}
 function updatePreview(){
  const el=$('poolDeltaList');el.replaceChildren();
@@ -134,10 +154,21 @@ function init(){
  $('poolOtherForm').addEventListener('submit',e=>{e.preventDefault();try{addOp({id:otherEdit||uid(),kind:'other',date:$('poolOtherDate').value,currency:$('poolOtherCurrency').value,type:$('poolOtherType').value,amount:parse($('poolOtherAmount').value),note:$('poolOtherNote').value.trim()},otherEdit);resetOp('other');}catch(e){alert(e.message);}});
  for(const c of CS)$('poolActual'+c).addEventListener('input',()=>{$('poolConfirm').checked=false;updatePreview();});
  $('poolCloseForm').addEventListener('submit',e=>{e.preventDefault();try{const rows=projectRows();if(!state||!ledgerReady||fundingError||(assetPending&&selected>=assetPending.date.slice(0,7))||selected>=todayMonth()||!$('poolConfirm').checked)throw Error('请核对全部流水，次月1日后才可确认。');const actual=readVec('poolActual'),d=details(selected,rows),item={month:selected,actual,opening:d.opening,income:d.income,expense:d.expense,refund:d.refund,fx:d.fx,overseas:d.overseas,confirmedAt:new Date().toISOString()};const closes=[...state.closes],i=closes.findIndex(x=>x.month===selected);if(i>=0){if(!confirm('确认更正结算？后续受影响月份需重新核对。'))return;closes[i]=item;}else{if(selected!==openMonth())throw Error('请按时间顺序盘点。');closes.push(item);}save({...state,closes});selected=i<0?openMonth():selected;lastMonth=null;paint();}catch(e){alert(e.message);}});
- $('poolEditOpening').onclick=()=>{try{if(!state)return;const op=zero();for(const c of CS){const v=prompt(monthText(state.startMonth)+'1日 '+c+' 期初余额',String(state.opening[c]/100));if(v===null)return;op[c]=parse(v);}if(confirm('确认更正三币种期初？')){save({...state,opening:op});paint();}}catch(e){alert(e.message);}};
+ $('poolEditOpening').onclick=()=>{if($('poolOpeningEditForm').hidden)openOpeningEdit();else closeOpeningEdit();};
+ $('poolOpeningEditForm').hidden=true;
+ for(const c of CS)$('poolEdit'+c).addEventListener('input',updateOpeningEdit);
+ $('poolOpeningEditCancel').onclick=closeOpeningEdit;
+ $('poolOpeningEditForm').addEventListener('submit',e=>{e.preventDefault();try{
+   if(!state||$('poolOpeningEditForm').hidden||openingEditRaw!==raw)throw Error('资金池数据已变化，请取消后重新打开编辑。');
+   const op=readVec('poolEdit');const changed=CS.some(c=>op[c]!==state.opening[c]);
+   if(changed)save({...state,opening:op});
+   closeOpeningEdit();paint();
+   txt('poolOpeningEditNotice',changed?(state.closes.length?'已保存三币种期初余额。请核对受影响的首次月结。':'已保存三币种期初余额，账面余额已更新。'):'期初余额未变化。');
+   $('poolOpeningEditNotice').hidden=false;
+ }catch(e){openingEditError(e.message);}});
  $('poolExport').onclick=()=>{if(!state)return;const blob=new Blob([JSON.stringify({app:'VascontaFundPool',...state},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Vasconta_多币种资金池_'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
- $('poolImport').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error('文件过大。');const x=JSON.parse(await f.text());if(x.app!=='VascontaFundPool')throw Error('请选择资金池备份。');const next=validate(x);if(!confirm('恢复将替换新版资金池数据，不改变国内、海外及旧版资金池。确认？'))return;save(next,true);selected=openMonth();lastMonth=null;paint();}catch(e){alert('恢复失败：'+e.message);}finally{e.target.value='';}});
- window.addEventListener('storage',e=>{if(e.key===KEY){load();selected=null;lastMonth=null;paint();}});
+ $('poolImport').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error('文件过大。');const x=JSON.parse(await f.text());if(x.app!=='VascontaFundPool')throw Error('请选择资金池备份。');const next=validate(x);if(!confirm('恢复将替换新版资金池数据，不改变国内、海外及旧版资金池。确认？'))return;save(next,true);closeOpeningEdit();$('poolOpeningEditNotice').hidden=true;selected=openMonth();lastMonth=null;paint();}catch(e){alert('恢复失败：'+e.message);}finally{e.target.value='';}});
+ window.addEventListener('storage',e=>{if(e.key===KEY){closeOpeningEdit();$('poolOpeningEditNotice').hidden=true;load();selected=null;lastMonth=null;paint();}});
  window.addEventListener('vasconta:overseas-changed',paint);window.addEventListener('vasconta:assets-changed',paint);
  paint();
 }

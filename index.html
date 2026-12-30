@@ -14,9 +14,9 @@
   <link rel="stylesheet" href="./style.css?v=0.2.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
   <link rel="stylesheet" href="./overseas.css?v=0.3.3">
-  <link rel="stylesheet" href="./pool.css?v=0.3.6">
+  <link rel="stylesheet" href="./pool.css?v=0.3.6.3">
   <link rel="stylesheet" href="./housing.css?v=0.3.6.2">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.6.2</title>
+  <title>VASCONTA · 瓦斯科的账本 V0.3.6.3</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -100,7 +100,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.6.2 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.6.3 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -236,7 +236,22 @@
             <div class="pool-balance-row"><span class="pool-flag">🇨🇳</span><div><strong>人民币</strong><small>CNY</small></div><div><strong id="poolBalCNY">—</strong><small id="poolEqCNY">—</small></div></div>
             <div class="pool-balance-row"><span class="pool-flag">🇺🇸</span><div><strong>美元</strong><small>USD</small></div><div><strong id="poolBalUSD">—</strong><small id="poolEqUSD">—</small></div></div>
             <div class="pool-balance-row"><span class="pool-flag">🇲🇿</span><div><strong>梅蒂卡尔</strong><small>MZN</small></div><div><strong id="poolBalMZN">—</strong><small id="poolEqMZN">—</small></div></div>
+            <button type="button" class="soft-btn pool-wide" id="poolEditOpening" aria-expanded="false" aria-controls="poolOpeningEditForm">修改首次期初余额</button>
+            <p id="poolOpeningEditNotice" class="pool-opening-notice" role="status" hidden></p>
           </div>
+          <form class="panel pool-opening-edit" id="poolOpeningEditForm" hidden>
+            <div class="pool-section-title"><h2>更正首次期初余额</h2><span>V0.3.6.3</span></div>
+            <p id="poolOpeningEditDate"></p>
+            <div class="pool-currency-inputs">
+              <label class="field">人民币 CNY<input id="poolEditCNY" inputmode="decimal" autocomplete="off" required></label>
+              <label class="field">美元 USD<input id="poolEditUSD" inputmode="decimal" autocomplete="off" required></label>
+              <label class="field">梅蒂卡尔 MZN<input id="poolEditMZN" inputmode="decimal" autocomplete="off" required></label>
+            </div>
+            <div class="pool-line pool-total"><span>更正后折合人民币</span><strong id="poolEditTotal">—</strong></div>
+            <p id="poolOpeningEditHint"></p>
+            <p class="pool-opening-error" id="poolOpeningEditError" role="alert" hidden></p>
+            <div class="pool-opening-actions"><button type="button" class="soft-btn" id="poolOpeningEditCancel">取消</button><button type="submit" class="primary-btn">保存期初余额</button></div>
+          </form>
           <div class="pool-detail-grid">
             <form class="panel pool-exchange" id="poolExchangeForm">
               <div class="pool-section-title"><h2>人民币 ↔ 莫币</h2><span>固定 1:10</span></div>
@@ -275,13 +290,13 @@
               <button class="primary-btn pool-wide" id="poolCloseBtn" type="submit">确认结算并结转</button><p id="poolCloseHint"></p>
             </form>
           </div>
-          <div class="panel pool-history"><div class="pool-section-title"><h2>月度结算记录</h2><span id="poolHistoryCount"></span></div><div id="poolHistory"></div><button type="button" class="soft-btn pool-wide" id="poolEditOpening">修改首次期初余额</button></div>
+          <div class="panel pool-history"><div class="pool-section-title"><h2>月度结算记录</h2><span id="poolHistoryCount"></span></div><div id="poolHistory"></div></div>
         </div>
         <div class="panel pool-backup"><div class="pool-section-title"><h2>资金池备份</h2><span>本机独立保存</span></div><p>国内流水按人民币汇总，海外个人支付按原币自动扣减。不要重复记录。资金池盘点、兑换及其他外币流水不参与 Firebase 云同步，请分别备份资金池、国内及海外数据。</p><div class="pool-backup-actions"><button type="button" id="poolExport" class="soft-btn">导出资金池 JSON</button><label class="file-btn secondary">恢复资金池 JSON<input type="file" id="poolImport" accept=".json,application/json" hidden></label></div></div>
       </section>
 
       <section class="view wealth-view" id="wealth" aria-label="资产管理">
-        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.6.2 · CNY</span></div>
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.6.3 · CNY</span></div>
         <div id="wealthError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel wealth-setup" id="wealthSetup" hidden>
           <div class="pool-section-title"><h2>建立资产档案</h2><span>一次性初始化</span></div>
@@ -359,7 +374,7 @@
   <script defer src="./tax.js?v=0.2.1"></script>
   <script defer src="./app.js?v=0.3.6"></script>
   <script defer src="./housing.js?v=0.3.6.2"></script>
-  <script defer src="./pool.js?v=0.3.6"></script>
+  <script defer src="./pool.js?v=0.3.6.3"></script>
   <script defer src="./analytics.js?v=0.2.1"></script>
   <script defer src="./overseas.js?v=0.3.5"></script>
   <script type="module" src="./cloud.js?v=0.3.2"></script>
