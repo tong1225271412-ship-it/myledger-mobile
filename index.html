@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="./style.css?v=0.2.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
   <link rel="stylesheet" href="./overseas.css?v=0.3.3">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.3</title>
+  <link rel="stylesheet" href="./pool.css?v=0.3.4">
+  <title>VASCONTA · 瓦斯科的账本 V0.3.4</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -38,6 +39,7 @@
         <button type="button" data-view="record">✚ <span>记一笔</span></button>
         <button type="button" data-view="history">☷ <span>流水明细</span></button>
         <button type="button" data-view="analytics">▥ <span>财务分析</span></button>
+        <button type="button" data-view="pool">◈ <span>统一资金池</span></button>
         <button type="button" data-view="overseas">◎ <span>海外反预算</span></button>
         <button type="button" data-view="data">⇄ <span>同步与备份</span></button>
       </nav>
@@ -48,6 +50,7 @@
         <div class="headline"><div><div class="eyebrow">VASCONTA · 瓦斯科的账本</div><h1>记好每一笔，<br>生活更清晰。</h1></div><span class="date-chip" id="todayBadge"></span></div>
         <div class="hero-card"><div class="hero-label">本周净消费 <span>周一至周日</span></div><div class="hero-amount" id="weekSpend">¥0.00</div><div class="hero-footer"><span id="weekPeriod"></span><span id="weekComparison">本周数据</span></div><span class="hero-shape hero-shape-one"></span><span class="hero-shape hero-shape-two"></span></div>
         <div class="stat-grid"><div class="small-stat"><div class="stat-heading"><span class="stat-icon blue">↗</span> 本月支出</div><strong id="monthSpend">¥0.00</strong><span>不含内部转账</span></div><div class="small-stat"><div class="stat-heading"><span class="stat-icon green">↘</span> 本月收入</div><strong id="monthIncome">¥0.00</strong><span>退款另行抵扣支出</span></div></div>
+        <button class="pool-home-entry" type="button" data-view="pool"><span><small>统一资金池 · 账面总额</small><strong id="poolHomeValue">尚未初始化</strong><small id="poolHomeNote">录入期初资金，开始月度结算</small></span><span class="pool-home-arrow" aria-hidden="true">›</span></button>
         <div class="panel vas-home-budget">
           <div class="vas-home-budget-title"><h2>本月模拟消费税预算</h2><span id="homeTaxStart">2026年12月1日生效</span></div>
           <div class="vas-home-budget-grid"><div><small>当月预算上限</small><strong id="homeRollingBudget">尚未启用</strong></div><div><small>当月冻结税款</small><strong id="homeFrozenTax">—</strong></div><div><small>本月剩余额度</small><strong id="homeBudgetRemain">—</strong></div></div>
@@ -94,7 +97,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.3 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.4 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -207,6 +210,53 @@
         <div class="panel"><h2>海外数据备份</h2><p>本版海外数据独立保存于本机，不参与原国内 Firebase 同步与国内 JSON 备份。建议单独导出备份。</p><button id="ovExport" class="soft-btn full" type="button">导出海外 JSON 备份</button><label class="file-btn secondary">恢复海外 JSON 备份<input type="file" id="ovImport" accept=".json,application/json" hidden></label></div>
       </section>
 
+      <section class="view pool-view" id="pool" aria-label="统一资金池">
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / WEALTH</div><h1>统一资金池</h1><p>不区分账户，只记录资金总额。</p></div><span class="pool-currency">CNY · 人民币</span></div>
+        <div id="poolError" class="panel pool-alert" hidden role="alert"></div>
+        <form class="panel pool-setup" id="poolSetup" hidden>
+          <div class="pool-section-title"><h2>建立期初余额</h2><span>首次盘点</span></div>
+          <p>将现金、存款、余额宝及基金的实际价值加总，统一以人民币录入。只需初始化一次。</p>
+          <div class="pool-form-grid"><label class="field">起始月份<select id="poolStartMonth" required></select></label><label class="field">月初资金总额（元）<input id="poolStartAmount" inputmode="decimal" autocomplete="off" placeholder="0.00" required></label></div>
+          <p id="poolSetupHint"></p>
+          <button class="primary-btn pool-wide" type="submit">确认建立资金池</button>
+        </form>
+        <div id="poolMain" hidden>
+          <div class="pool-monthbar">
+            <button type="button" id="poolPrev" aria-label="上一月">‹</button>
+            <div><strong id="poolMonth"></strong><span id="poolMonthStatus"></span></div>
+            <button type="button" id="poolNext" aria-label="下一月">›</button>
+          </div>
+          <div class="pool-hero">
+            <div class="pool-hero-top"><span id="poolBalanceLabel">当前账面资金总额</span><span class="pool-live-dot"></span></div>
+            <strong class="pool-hero-number" id="poolBalance">—</strong>
+            <p id="poolBalanceNote">不含尚未结算的投资损益</p>
+            <div class="pool-hero-grid"><div><small>本月收入</small><strong class="pool-income" id="poolIncome">—</strong></div><div><small>本月净支出</small><strong class="pool-expense" id="poolExpense">—</strong></div></div>
+          </div>
+          <div class="pool-detail-grid">
+            <div class="panel pool-flow">
+              <div class="pool-section-title"><h2>月度资金变动</h2><span>自动汇总</span></div>
+              <div class="pool-line"><span>期初资金</span><strong id="poolOpening">—</strong></div>
+              <div class="pool-line"><span>累计收入</span><strong id="poolFlowIncome" class="pool-positive">—</strong></div>
+              <div class="pool-line"><span>累计支出</span><strong id="poolFlowSpend" class="pool-negative">—</strong></div>
+              <div class="pool-line"><span>累计退款</span><strong id="poolFlowRefund" class="pool-positive">—</strong></div>
+              <div class="pool-line pool-total"><span>预计期末余额</span><strong id="poolExpected">—</strong></div>
+              <button class="soft-btn pool-wide" type="button" data-view="record">记一笔收支</button>
+            </div>
+            <form class="panel pool-close" id="poolCloseForm">
+              <div class="pool-section-title"><h2>月度结算</h2><span id="poolCloseBadge"></span></div>
+              <label class="field" id="poolActualLabel" for="poolActual">下月1日实际资金总额（元）</label>
+              <input class="pool-actual-input" id="poolActual" inputmode="decimal" autocomplete="off" placeholder="0.00" required>
+              <div class="pool-result"><small id="poolResultLabel">待核对投资损益</small><strong id="poolResult">—</strong><span id="poolResultNote">实际期末余额 − 预计期末余额</span></div>
+              <label class="pool-check"><input type="checkbox" id="poolConfirm" required><span>已核对本月全部收支，确认差额属于投资损益。</span></label>
+              <button class="primary-btn pool-wide" id="poolCloseBtn" type="submit">确认结算并结转</button>
+              <p id="poolCloseHint"></p>
+            </form>
+          </div>
+          <div class="panel pool-history"><div class="pool-section-title"><h2>月度结算记录</h2><span id="poolHistoryCount"></span></div><div id="poolHistory"></div><button type="button" class="soft-btn pool-wide" id="poolEditOpening">修改首次期初余额</button></div>
+        </div>
+        <div class="panel pool-backup"><div class="pool-section-title"><h2>资金池备份</h2><span>本机独立保存</span></div><p>自动读取国内流水；海外消费独立管理，实际影响个人资金的款项请在国内流水记录一次。资金池盘点暂不参与 Firebase 云同步，请单独备份。</p><div class="pool-backup-actions"><button type="button" id="poolExport" class="soft-btn">导出资金池 JSON</button><label class="file-btn secondary">恢复资金池 JSON<input type="file" id="poolImport" accept=".json,application/json" hidden></label></div></div>
+      </section>
+
       <section class="view" id="data" aria-label="备份与交换">
         <div class="page-heading"><div class="eyebrow">云端与本地</div><h1>同步与备份</h1><p>云同步可选；原有 CSV 和 JSON 备份依然保留。</p></div>
         <div class="panel cloud-panel">
@@ -237,6 +287,7 @@
       <button type="button" data-view="record"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>记一笔</span></button>
       <button type="button" data-view="history"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>流水</span></button>
       <button type="button" data-view="analytics"><svg viewBox="0 0 24 24"><path d="M4 19V11M10 19V5M16 19v-9M22 19V3"/></svg><span>分析</span></button>
+      <button type="button" data-view="pool"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M15 14h2"/></svg><span>资金池</span></button>
       <button type="button" data-view="overseas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><span>海外</span></button>
       <button type="button" data-view="data"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg><span>交换</span></button>
     </nav>
@@ -244,7 +295,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./tax.js?v=0.2.1"></script>
-  <script defer src="./app.js?v=0.3.2"></script>
+  <script defer src="./app.js?v=0.3.4"></script>
+  <script defer src="./pool.js?v=0.3.4"></script>
   <script defer src="./analytics.js?v=0.2.1"></script>
   <script defer src="./overseas.js?v=0.3.3"></script>
   <script type="module" src="./cloud.js?v=0.3.2"></script>

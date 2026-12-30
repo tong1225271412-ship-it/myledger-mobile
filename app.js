@@ -85,7 +85,7 @@ function notifyCloud(){window.dispatchEvent(new CustomEvent('myledger:changed'))
 async function refresh(){ const out=await new Promise((resolve,reject)=>{const tx=database.transaction('transactions','readonly');const req=tx.objectStore('transactions').getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});records=out.sort((a,b)=>b.txnDate.localeCompare(a.txnDate)||(b.createdAt||'').localeCompare(a.createdAt||''));renderAll();}
 let toastTimer;
 function toast(text){const node=$('toast');node.textContent=text;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),3200);}
-function showView(view){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));document.querySelectorAll('.bottom-nav button, .desktop-nav button').forEach(b=>{const selected=b.dataset.view===view;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false');});window.MyLedgerAnalytics?.onViewChange?.(view);window.scrollTo(0,0);}
+function showView(view){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));document.querySelectorAll('.bottom-nav button, .desktop-nav button').forEach(b=>{const selected=b.dataset.view===view;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false');});window.MyLedgerAnalytics?.onViewChange?.(view);window.VascontaPool?.onViewChange?.(view);window.scrollTo(0,0);}
 function changeType(type){ currentType=type;document.querySelectorAll('.type-tab').forEach(b=>b.classList.toggle('selected',b.dataset.type===type));const selected=$('category').value;$('category').replaceChildren(...CATEGORIES[type].map(name=>{const opt=document.createElement('option');opt.textContent=name;return opt;}));if(CATEGORIES[type].includes(selected))$('category').value=selected;updateTaxPreview();}
 function updateTaxPreview(){
   const node=$('taxPreview');if(!node)return;
@@ -135,7 +135,7 @@ function renderTaxHome(){
  $('homeTaxStart').textContent=`${TAX.startMonth()}启用`;
  $('homeTaxNote').textContent=`真实净消费 ${money(v.spend)} · 本月预算占用 ${money(v.used)} · ${v.remaining<0?'已超预算，次月扣减':'节余额度次月结转'}`;
 }
-function renderAll(){renderDashboard();renderHistory();renderTaxHome();window.MyLedgerAnalytics?.render?.(records);}
+function renderAll(){renderDashboard();renderHistory();renderTaxHome();window.MyLedgerAnalytics?.render?.(records);window.VascontaPool?.render?.(records);}
 function quoteCsv(s){const value=String(s??'');return /[",\r\n]/.test(value)?'"'+value.replace(/"/g,'""')+'"':value;}
 function toCsv(items){const headings=['编号','日期','类型','金额(元)','类别','支付方式','备注','记录UID','模拟税率(%)','模拟税款(元)'];let lines=[headings.map(quoteCsv).join(',')];for(const r of items){lines.push([r.sourceId||'',r.txnDate,TYPES[r.txnType],(r.amountCents/100).toFixed(2),r.category,r.payment,r.note,r.uid,r.txnDate.slice(0,7)<TAX.startMonth()?0:(Number.isFinite(r.taxRatePct)?r.taxRatePct:''),r.txnDate.slice(0,7)<TAX.startMonth()?'0.00':(Number.isSafeInteger(r.taxCents)?(TAX.recordTax(r)/100).toFixed(2):'')].map(quoteCsv).join(','));}return '\uFEFF'+lines.join('\r\n')+'\r\n';}
 function download(name,text,mime){const blob=new Blob([text],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
