@@ -14,8 +14,9 @@
   <link rel="stylesheet" href="./style.css?v=0.2.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
   <link rel="stylesheet" href="./overseas.css?v=0.3.3">
-  <link rel="stylesheet" href="./pool.css?v=0.3.5">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.5</title>
+  <link rel="stylesheet" href="./pool.css?v=0.3.6">
+  <link rel="stylesheet" href="./housing.css?v=0.3.6">
+  <title>VASCONTA · 瓦斯科的账本 V0.3.6</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -40,6 +41,7 @@
         <button type="button" data-view="history">☷ <span>流水明细</span></button>
         <button type="button" data-view="analytics">▥ <span>财务分析</span></button>
         <button type="button" data-view="pool">◈ <span>统一资金池</span></button>
+        <button type="button" data-view="wealth">◇ <span>资产管理</span></button>
         <button type="button" data-view="overseas">◎ <span>海外反预算</span></button>
         <button type="button" data-view="data">⇄ <span>同步与备份</span></button>
       </nav>
@@ -51,6 +53,7 @@
         <div class="hero-card"><div class="hero-label">本周净消费 <span>周一至周日</span></div><div class="hero-amount" id="weekSpend">¥0.00</div><div class="hero-footer"><span id="weekPeriod"></span><span id="weekComparison">本周数据</span></div><span class="hero-shape hero-shape-one"></span><span class="hero-shape hero-shape-two"></span></div>
         <div class="stat-grid"><div class="small-stat"><div class="stat-heading"><span class="stat-icon blue">↗</span> 本月支出</div><strong id="monthSpend">¥0.00</strong><span>不含内部转账</span></div><div class="small-stat"><div class="stat-heading"><span class="stat-icon green">↘</span> 本月收入</div><strong id="monthIncome">¥0.00</strong><span>退款另行抵扣支出</span></div></div>
         <button class="pool-home-entry" type="button" data-view="pool"><span><small>统一资金池 · 账面总额</small><strong id="poolHomeValue">尚未初始化</strong><small id="poolHomeNote">录入期初资金，开始月度结算</small></span><span class="pool-home-arrow" aria-hidden="true">›</span></button>
+        <button class="pool-home-entry wealth-home-entry" type="button" data-view="wealth"><span><small>资产管理 · 个人净资产</small><strong id="wealthHomeValue">尚未建立资产档案</strong><small id="wealthHomeNote">房产 · 公积金 · 房贷</small></span><span class="pool-home-arrow" aria-hidden="true">›</span></button>
         <div class="panel vas-home-budget">
           <div class="vas-home-budget-title"><h2>本月模拟消费税预算</h2><span id="homeTaxStart">2026年12月1日生效</span></div>
           <div class="vas-home-budget-grid"><div><small>当月预算上限</small><strong id="homeRollingBudget">尚未启用</strong></div><div><small>当月冻结税款</small><strong id="homeFrozenTax">—</strong></div><div><small>本月剩余额度</small><strong id="homeBudgetRemain">—</strong></div></div>
@@ -97,7 +100,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.5 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.6 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -212,7 +215,7 @@
       </section>
 
       <section class="view pool-view" id="pool" aria-label="统一资金池">
-        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / WEALTH</div><h1>统一资金池</h1><p>原币记账，人民币统一展示。</p></div><span class="pool-currency">CNY 主币种</span></div>
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / WEALTH</div><h1>统一资金池</h1><p>原币记账，人民币统一展示。</p></div><button type="button" class="soft-btn wealth-nav-link" data-view="wealth">资产管理 ›</button></div>
         <div id="poolError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel pool-setup" id="poolSetup" hidden>
           <div class="pool-section-title"><h2>建立期初余额</h2><span>首次盘点</span></div>
@@ -259,7 +262,7 @@
               <div class="pool-line"><span>累计收入及项目到账</span><strong id="poolFlowIncome" class="pool-positive">—</strong></div>
               <div class="pool-line"><span>累计支出</span><strong id="poolFlowSpend" class="pool-negative">—</strong></div>
               <div class="pool-line"><span>累计退款</span><strong id="poolFlowRefund" class="pool-positive">—</strong></div>
-              <div class="pool-line"><span>其中海外个人支出</span><strong id="poolOverseasSpend">—</strong></div>
+              <div class="pool-line"><span>其中海外个人支出</span><strong id="poolOverseasSpend">—</strong></div><div class="pool-line"><span>其中房贷现金补足</span><strong id="poolHousingSpend">—</strong></div>
               <div class="pool-line pool-total"><span>预计期末余额</span><strong id="poolExpected">—</strong></div>
               <button class="soft-btn pool-wide" type="button" data-view="record">记一笔国内收支</button><button class="soft-btn pool-wide" type="button" data-view="overseas">进入海外项目</button>
             </div>
@@ -275,6 +278,45 @@
           <div class="panel pool-history"><div class="pool-section-title"><h2>月度结算记录</h2><span id="poolHistoryCount"></span></div><div id="poolHistory"></div><button type="button" class="soft-btn pool-wide" id="poolEditOpening">修改首次期初余额</button></div>
         </div>
         <div class="panel pool-backup"><div class="pool-section-title"><h2>资金池备份</h2><span>本机独立保存</span></div><p>国内流水按人民币汇总，海外个人支付按原币自动扣减。不要重复记录。资金池盘点、兑换及其他外币流水不参与 Firebase 云同步，请分别备份资金池、国内及海外数据。</p><div class="pool-backup-actions"><button type="button" id="poolExport" class="soft-btn">导出资金池 JSON</button><label class="file-btn secondary">恢复资金池 JSON<input type="file" id="poolImport" accept=".json,application/json" hidden></label></div></div>
+      </section>
+
+      <section class="view wealth-view" id="wealth" aria-label="资产管理">
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">CNY</span></div>
+        <div id="wealthError" class="panel pool-alert" hidden role="alert"></div>
+        <form class="panel wealth-setup" id="wealthSetup" hidden>
+          <div class="pool-section-title"><h2>建立资产档案</h2><span>一次性初始化</span></div>
+          <p>可直接导入私有初始档案，或手动填写下列参数。所有金额均为人民币。</p>
+          <div class="wealth-form-grid">
+            <label class="field">房产名称<input id="wHomeName" maxlength="100" required placeholder="房产名称"></label><label class="field">房产历史成本（元）<input id="wCost" inputmode="decimal" required></label>
+            <label class="field">初始贷款本金（元）<input id="wLoan" inputmode="decimal" required></label><label class="field">贷款期限（年）<input id="wYears" type="number" min="1" max="40" value="30" required></label>
+            <label class="field">合同年利率（%）<input id="wRate" inputmode="decimal" required placeholder="例如 2.6"></label><label class="field">首次还款月份<input id="wFirst" type="month" required></label>
+            <label class="field">资产起始月份<input id="wStart" type="month" required></label><label class="field">起始日剩余贷款本金（元）<input id="wRemaining" inputmode="decimal" required></label>
+            <label class="field">起始日公积金余额（元）<input id="wFund" inputmode="decimal" required></label><label class="field">房产状态<select id="wStatus"><option>待交付</option><option>已交付</option></select></label>
+          </div>
+          <button type="submit" class="primary-btn pool-wide">确认建立资产档案</button>
+        </form>
+        <div id="wealthMain" hidden>
+          <div class="wealth-hero pool-hero"><div class="pool-hero-top"><span id="wNetLabel">个人净资产 · CNY</span><span class="pool-live-dot"></span></div><strong id="wNet" class="pool-hero-number">—</strong><p id="wAsOf">—</p><div class="pool-hero-grid"><div><small>资产合计</small><strong id="wTotalAssets">—</strong></div><div><small>剩余负债</small><strong id="wTotalDebt">—</strong></div></div></div>
+          <div class="wealth-cards">
+            <button class="wealth-mini" type="button" id="wShowPool"><span class="wealth-icon">¥</span><span>统一资金池<small>固定汇率折算</small></span><strong id="wCash">—</strong></button>
+            <div class="wealth-mini"><span class="wealth-icon home">⌂</span><span>房产资产<small>历史成本</small></span><strong id="wProperty">—</strong></div>
+            <div class="wealth-mini"><span class="wealth-icon fund">＋</span><span>住房公积金<small>专用资产</small></span><strong id="wFundBalance">—</strong></div>
+            <div class="wealth-mini"><span class="wealth-icon debt">−</span><span>剩余公积金贷款<small>等额本金</small></span><strong id="wDebt">—</strong></div>
+          </div>
+          <div id="wPending" class="panel wealth-warning" hidden></div>
+          <div class="wealth-grid">
+            <section class="panel wealth-property"><div class="pool-section-title"><h2>房产档案</h2><span id="wPropertyStatus"></span></div><div class="wealth-property-name" id="wPropertyName"></div><small>购置历史成本</small><strong class="wealth-property-amount" id="wPropertyCost">—</strong><div class="wealth-equity-bar"><span id="wEquityBar"></span></div><div class="wealth-legend"><span>房产净权益</span><strong id="wEquity">—</strong></div><div class="pool-line"><span>首付（总价 − 初始贷款）</span><strong id="wDown">—</strong></div><div class="pool-line"><span>初始贷款本金</span><strong id="wOriginalDebt">—</strong></div><button type="button" class="soft-btn pool-wide" id="wToggleDelivery">更新交付状态</button></section>
+            <section class="panel wealth-plan"><div class="pool-section-title"><h2>房贷执行计划</h2><span>每月16日</span></div><div class="wealth-plan-top"><div><small>下一期预计还款</small><strong id="wNextPay">—</strong><small id="wNextDate">—</small></div><div class="wealth-rate"><small>合同年利率</small><strong id="wLoanRate">—</strong></div></div><div class="wealth-loan-progress"><div><span id="wLoanCount">—</span><strong id="wLoanPercent">—</strong></div><div class="wealth-progress"><i id="wLoanBar"></i></div></div><div class="pool-line"><span>预计公积金扣款</span><strong id="wNextFund">—</strong></div><div class="pool-line"><span>预计资金池补足</span><strong id="wNextCash">—</strong></div><p>实际扣款确认后可更正。本金、利息和资金来源分别核算。</p></section>
+          </div>
+          <div class="wealth-grid">
+            <form class="panel wealth-deposit" id="wDepositForm"><div class="pool-section-title"><h2>公积金缴存规则</h2><span>每月28日</span></div><p>只在月缴存额发生变化时设置新的生效月份，既有规则自动延续。</p><div class="wealth-form-grid"><label class="field">生效月份<input id="wDepositMonth" type="month" required></label><label class="field">每月实缴合计（元）<input id="wDepositAmount" inputmode="decimal" required placeholder="待录入"></label></div><button type="submit" class="primary-btn pool-wide">保存月缴存额度</button><div id="wRules"></div></form>
+            <form class="panel" id="wFundForm"><div class="pool-section-title"><h2>公积金手动调整</h2><span>结息及补差</span></div><div class="wealth-form-grid"><label class="field">实际日期<input id="wFundDate" type="date" required></label><label class="field">事项<select id="wFundType"><option value="interest">公积金结息</option><option value="add">增加余额／缴存补差</option><option value="subtract">减少余额／缴存冲减</option></select></label></div><label class="field">金额（元）<input id="wFundAmount" inputmode="decimal" required placeholder="0.00"></label><label class="field">备注<input id="wFundNote" maxlength="100" placeholder="选填"></label><button type="submit" class="primary-btn pool-wide">保存调整</button><div id="wAdjustments"></div></form>
+          </div>
+          <section class="panel wealth-history"><div class="pool-section-title"><h2>自动记账记录</h2><span id="wHistoryCount"></span></div><div class="wealth-history-filter"><label class="field">查看月份<select id="wHistoryMonth"></select></label></div><div id="wHistory"></div><p>每月16日、28日按设备日期自动生成，离线打开 APP 时补记，不重复生成。计划金额如与实际不符，请更正。</p></section>
+          <section class="panel wealth-forecast"><div class="pool-section-title"><h2>未来12期房贷</h2><span>按当前规则预测</span></div><div id="wForecast"></div></section>
+          <details class="panel wealth-corrections" id="wCorrectPanel"><summary>更正实际还款 / 缴存</summary><form id="wCorrectForm"><p>如银行实际扣款或缴存金额不同，可按月份更正；后续月度余额及资金池自动重算。</p><div class="wealth-form-grid"><label class="field">月份<input id="wCorrectMonth" type="month" required></label><label class="field">事项<select id="wCorrectKind"><option value="loan">16日房贷还款</option><option value="deposit">28日实际缴存</option></select></label></div><div id="wCorrectLoan"><div class="wealth-form-grid"><label class="field">实际本金（元）<input id="wCorrectPrincipal" inputmode="decimal"></label><label class="field">实际利息（元）<input id="wCorrectInterest" inputmode="decimal"></label><label class="field">实际公积金扣款（元）<input id="wCorrectFund" inputmode="decimal"></label></div></div><div id="wCorrectDeposit" hidden><label class="field">实际缴存合计（元）<input id="wCorrectAmount" inputmode="decimal"></label></div><div class="form-actions"><button type="submit" class="primary-btn">保存更正</button><button type="button" id="wCorrectReset" class="soft-btn">恢复自动计算</button></div></form></details>
+        </div>
+        <div class="panel pool-backup"><div class="pool-section-title"><h2>资产档案备份</h2><span>本机独立保存</span></div><p>可导入私有初始档案或本模块备份。资产数据不上传 Firebase；请与资金池及海外数据分别备份。</p><div class="pool-backup-actions"><button type="button" id="wExport" class="soft-btn">导出资产 JSON</button><label class="file-btn secondary">导入资产 JSON<input type="file" id="wImport" accept=".json,application/json" hidden></label></div></div>
       </section>
 
       <section class="view" id="data" aria-label="备份与交换">
@@ -315,8 +357,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./tax.js?v=0.2.1"></script>
-  <script defer src="./app.js?v=0.3.5"></script>
-  <script defer src="./pool.js?v=0.3.5"></script>
+  <script defer src="./app.js?v=0.3.6"></script>
+  <script defer src="./housing.js?v=0.3.6"></script>
+  <script defer src="./pool.js?v=0.3.6"></script>
   <script defer src="./analytics.js?v=0.2.1"></script>
   <script defer src="./overseas.js?v=0.3.5"></script>
   <script type="module" src="./cloud.js?v=0.3.2"></script>
