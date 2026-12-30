@@ -1,4 +1,4 @@
-/* VASCONTA V0.3.6.1 – deterministic housing fund and equal-principal mortgage subledger. */
+/* VASCONTA V0.3.6.2 – deterministic housing fund and equal-principal mortgage subledger. */
 (()=>{
 'use strict';
 const KEY='vasconta-housing-v1', LIM=1e12;
@@ -67,7 +67,28 @@ function setBar(id,value){$(id).style.width=Math.max(0,Math.min(100,value))+'%';
 function showError(msg){txt('wealthError',msg);$('wealthError').hidden=!msg;}
 function makeSmall(parent,label,sub,buttonLabel,callback){const row=document.createElement('div');row.className='wealth-small-row';const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=label;small.textContent=sub;left.append(strong,small);row.append(left);if(buttonLabel){const btn=document.createElement('button');btn.type='button';btn.className='soft-btn';btn.textContent=buttonLabel;btn.addEventListener('click',callback);row.append(btn);}parent.append(row);}
 function notify(){window.dispatchEvent(new Event('vasconta:assets-changed'));paint();}
-const DATE_IDS=['wFirst','wStart','wDepositMonth','wFundDate','wCorrectMonth'];
+const DATE_IDS=['wFundDate'];
+const MONTH_IDS=['wFirst','wStart','wDepositMonth','wCorrectMonth'];
+function initMonthSelects(){
+ const now=today().slice(0,7), recent=new Set();
+ for(let delta=0;delta<=12;delta++){
+  for(const offset of delta?[delta,-delta]:[0]){
+   const m=shift(now,offset);if(validMonth(m))recent.add(m);
+  }
+ }
+ function add(parent,m){const o=document.createElement('option');o.value=m;o.textContent=monthText(m);parent.append(o);}
+ for(const id of MONTH_IDS){
+  const el=$(id), previous=el.value, blank=document.createElement('option');
+  blank.value='';blank.textContent='选择月份';el.replaceChildren(blank);
+  const near=document.createElement('optgroup');near.label='近期月份';for(const m of recent)add(near,m);el.append(near);
+  for(let y=2000;y<=2099;y++){
+   const group=document.createElement('optgroup');group.label=y+'年';let count=0;
+   for(let k=1;k<=12;k++){const m=y+'-'+String(k).padStart(2,'0');if(!recent.has(m)){add(group,m);count++;}}
+   if(count)el.append(group);
+  }
+  el.value=validMonth(previous)?previous:'';
+ }
+}
 function syncDateDisplays(){
  for(const id of DATE_IDS){
   const input=$(id),display=$(id+'Display');if(!input||!display)continue;
@@ -125,7 +146,7 @@ function updateCorrection(){
  else $('wCorrectAmount').value=r?String(r.amount/100):'';
 }
 function init(){
- if(ready)return;ready=true;for(const id of DATE_IDS){$(id).addEventListener('input',syncDateDisplays);$(id).addEventListener('change',syncDateDisplays);}setupFields();const now=today(),m=now.slice(0,7);$('wDepositMonth').value=state&&state.start>m?state.start:m;$('wFundDate').value=now;$('wCorrectMonth').value=m;
+ if(ready)return;ready=true;initMonthSelects();for(const id of DATE_IDS){$(id).addEventListener('input',syncDateDisplays);$(id).addEventListener('change',syncDateDisplays);}setupFields();const now=today(),m=now.slice(0,7);$('wDepositMonth').value=state&&state.start>m?state.start:m;$('wFundDate').value=now;$('wCorrectMonth').value=m;
  $('wealthSetup').addEventListener('submit',e=>{e.preventDefault();try{if(state)throw Error('资产档案已存在。');const data={version:1,name:$('wHomeName').value.trim(),status:$('wStatus').value,cost:parse($('wCost').value),loan:parse($('wLoan').value),term:Number($('wYears').value)*12,rateBp:annualBp($('wRate').value),first:$('wFirst').value,start:$('wStart').value,remaining:parse($('wRemaining').value),fund:parse($('wFund').value),rules:[],adjustments:[],overrides:[]};save(data);$('wDepositMonth').value=state.start>m?state.start:m;notify();}catch(e){alert(e.message);}});
  $('wShowPool').onclick=()=>{const b=document.querySelector('.desktop-nav [data-view="pool"]')||document.querySelector('[data-view="pool"]');b?.click();};
  $('wToggleDelivery').onclick=()=>{try{if(!state)return;save({...state,status:state.status==='待交付'?'已交付':'待交付'});notify();}catch(e){alert(e.message);}};

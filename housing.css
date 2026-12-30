@@ -3,7 +3,7 @@
 @media(max-width:680px){.wealth-grid{grid-template-columns:1fr;gap:0}.wealth-form-grid{grid-template-columns:1fr}.wealth-form-grid .field{margin:7px 0}.wealth-form-grid .field input{margin-top:6px}.wealth-mini{padding:11px;gap:7px;grid-template-columns:32px minmax(0,1fr)}.wealth-icon{width:32px;height:32px;font-size:16px}.wealth-mini>span:nth-child(2){font-size:12px}.wealth-view .pool-heading h1{font-size:25px}}
 @media(max-width:360px){.wealth-mini>strong{font-size:15px}.wealth-cards{gap:6px}.wealth-event{grid-template-columns:35px minmax(0,1fr) auto;gap:6px}.wealth-event-date{height:35px;font-size:15px}}
 
-/* V0.3.6.1: iOS Safari native date/month inputs have intrinsic dimensions.
+/* V0.3.6.2: month fields are ordinary selects; day inputs retain a fixed-size shell.
    The fixed-size visible shell, not the browser picker, owns the border.
    Every asset form field has exactly the same box geometry. */
 .wealth-view .field{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
@@ -27,7 +27,6 @@
 }
 .wealth-view .wealth-date-display.is-placeholder{color:#9aa4b4}
 .wealth-view .wealth-date-calendar{width:18px;height:18px;flex:0 0 18px;color:#7893b6;pointer-events:none}
-.wealth-view .wealth-date-control>input[type=month],
 .wealth-view .wealth-date-control>input[type=date]{
   position:absolute;inset:0;z-index:2;display:block;
   width:100%;min-width:0;max-width:100%;height:100%;min-height:0;max-height:100%;
@@ -41,3 +40,12 @@
   .wealth-view .wealth-form-grid>.field>select,
   .wealth-view .wealth-form-grid>.field>.wealth-date-control{margin-top:5px}
 }
+
+/* The four month selects use the exact same border box as other fields. */
+.wealth-view .field>select.wealth-month-select{
+  display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+  height:48px;min-height:48px;max-height:48px;text-align:left;
+  padding:0 12px;margin-inline:0;
+}
+.wealth-view .field>select.wealth-month-select:invalid{color:#9aa4b4}
+.wealth-view .wealth-form-grid>.field{min-width:0;max-width:100%}
