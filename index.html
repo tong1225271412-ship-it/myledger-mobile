@@ -14,9 +14,9 @@
   <link rel="stylesheet" href="./style.css?v=0.2.1">
   <link rel="stylesheet" href="./splash.css?v=0.1.6">
   <link rel="stylesheet" href="./overseas.css?v=0.3.3">
-  <link rel="stylesheet" href="./pool.css?v=0.3.6.3">
+  <link rel="stylesheet" href="./pool.css?v=0.3.6.4">
   <link rel="stylesheet" href="./housing.css?v=0.3.6.2">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.6.3</title>
+  <title>VASCONTA · 瓦斯科的账本 V0.3.6.4</title>
 </head>
 <body>
   <!-- VASCONTA V0.1.6: cinematic visual-only overlay. Real ledger / Firebase remain unchanged. -->
@@ -100,7 +100,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.6.3 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.6.4 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -240,7 +240,7 @@
             <p id="poolOpeningEditNotice" class="pool-opening-notice" role="status" hidden></p>
           </div>
           <form class="panel pool-opening-edit" id="poolOpeningEditForm" hidden>
-            <div class="pool-section-title"><h2>更正首次期初余额</h2><span>V0.3.6.3</span></div>
+            <div class="pool-section-title"><h2>更正首次期初余额</h2><span>V0.3.6.4</span></div>
             <p id="poolOpeningEditDate"></p>
             <div class="pool-currency-inputs">
               <label class="field">人民币 CNY<input id="poolEditCNY" inputmode="decimal" autocomplete="off" required></label>
@@ -256,7 +256,7 @@
             <form class="panel pool-exchange" id="poolExchangeForm">
               <div class="pool-section-title"><h2>人民币 ↔ 莫币</h2><span>固定 1:10</span></div>
               <label class="field">兑换方向<select id="poolDirection"><option value="buy">人民币换梅蒂卡尔</option><option value="sell">梅蒂卡尔换人民币</option></select></label>
-              <div class="pool-form-grid"><label class="field">兑换日期<input type="date" id="poolFxDate" required></label><label class="field">梅蒂卡尔金额<input id="poolFxMzn" inputmode="decimal" placeholder="10000" required></label></div>
+              <div class="pool-form-grid"><label class="field">兑换日期<span class="pool-date-control"><span class="pool-date-display" id="poolFxDateDisplay" aria-hidden="true">选择日期</span><svg class="pool-date-calendar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><input type="date" id="poolFxDate" required aria-label="兑换日期"></span></label><label class="field">梅蒂卡尔金额<input id="poolFxMzn" inputmode="decimal" placeholder="10000" required></label></div>
               <div class="pool-result"><small>人民币自动增减</small><strong id="poolFxPreview">—</strong><span>币种转换不计作收入或支出</span></div>
               <button class="primary-btn pool-wide" type="submit" id="poolFxSave">确认兑换</button>
               <div id="poolFxList"></div>
@@ -264,7 +264,7 @@
             <form class="panel pool-other" id="poolOtherForm">
               <div class="pool-section-title"><h2>其他资金收支</h2><span>非海外项目</span></div>
               <p>普通人民币收支使用原记账页；这里可记录不属于出差项目的外币收支。</p>
-              <div class="pool-form-grid"><label class="field">日期<input type="date" id="poolOtherDate" required></label><label class="field">币种<select id="poolOtherCurrency"><option value="USD">美元 USD</option><option value="MZN">梅蒂卡尔 MZN</option></select></label></div>
+              <div class="pool-form-grid"><label class="field">日期<span class="pool-date-control"><span class="pool-date-display" id="poolOtherDateDisplay" aria-hidden="true">选择日期</span><svg class="pool-date-calendar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><input type="date" id="poolOtherDate" required aria-label="日期"></span></label><label class="field">币种<select id="poolOtherCurrency"><option value="USD">美元 USD</option><option value="MZN">梅蒂卡尔 MZN</option></select></label></div>
               <div class="pool-form-grid"><label class="field">类型<select id="poolOtherType"><option value="income">收入</option><option value="expense">支出</option></select></label><label class="field">原币金额<input id="poolOtherAmount" inputmode="decimal" required placeholder="0.00"></label></div>
               <label class="field">备注<input id="poolOtherNote" maxlength="100" placeholder="选填"></label><button class="primary-btn pool-wide" type="submit">保存原币收支</button>
               <div id="poolOtherList"></div>
@@ -296,7 +296,7 @@
       </section>
 
       <section class="view wealth-view" id="wealth" aria-label="资产管理">
-        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.6.3 · CNY</span></div>
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.6.4 · CNY</span></div>
         <div id="wealthError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel wealth-setup" id="wealthSetup" hidden>
           <div class="pool-section-title"><h2>建立资产档案</h2><span>一次性初始化</span></div>
@@ -374,7 +374,7 @@
   <script defer src="./tax.js?v=0.2.1"></script>
   <script defer src="./app.js?v=0.3.6"></script>
   <script defer src="./housing.js?v=0.3.6.2"></script>
-  <script defer src="./pool.js?v=0.3.6.3"></script>
+  <script defer src="./pool.js?v=0.3.6.4"></script>
   <script defer src="./analytics.js?v=0.2.1"></script>
   <script defer src="./overseas.js?v=0.3.5"></script>
   <script type="module" src="./cloud.js?v=0.3.2"></script>

@@ -1,4 +1,4 @@
-/* VASCONTA V0.3.6.3 – original-currency balances, fixed internal valuation. */
+/* VASCONTA V0.3.6.4 – original-currency balances, fixed internal valuation. */
 (()=>{
 'use strict';
 const KEY='vasconta-fund-pool-v2', OLD='vasconta-fund-pool-v1', CS=['CNY','USD','MZN'], LIM=1e12;
@@ -89,6 +89,13 @@ function openOpeningEdit(){
  $('poolOpeningEditForm').hidden=false;$('poolEditOpening').setAttribute('aria-expanded','true');
  updateOpeningEdit();$('poolOpeningEditForm').scrollIntoView?.({block:'nearest'});
 }
+function updatePoolDateDisplays(){
+ for(const id of ['poolFxDate','poolOtherDate']){
+  const date=$(id).value,display=$(id+'Display'),valid=validDay(date);
+  display.textContent=valid?date.slice(0,4)+'年'+Number(date.slice(5,7))+'月'+Number(date.slice(8,10))+'日':'选择日期';
+  display.classList.toggle('is-placeholder',!valid);
+ }
+}
 function updateFx(){try{const a=parse($('poolFxMzn').value);if(!a||a%10)throw Error();amt('poolFxPreview',($('poolDirection').value==='buy'?-1:1)*a/10,'CNY',true);}catch{txt('poolFxPreview','—');}}
 function updatePreview(){
  const el=$('poolDeltaList');el.replaceChildren();
@@ -106,12 +113,12 @@ function listOps(){
  const actions=document.createElement('div');actions.className='pool-op-actions';
  for(const action of ['编辑','删除']){const btn=document.createElement('button');btn.type='button';btn.textContent=action;btn.className='soft-btn';btn.addEventListener('click',()=>{try{
  if(action==='删除'){if(!confirm('删除该笔流水？受影响的月结会提示重新核对。'))return;save({...state,ops:state.ops.filter(x=>x.id!==o.id)});resetOp(kind);paint();return;}
- if(kind==='fx'){fxEdit=o.id;$('poolFxDate').value=o.date;$('poolDirection').value=o.direction;$('poolFxMzn').value=o.amount/100;updateFx();txt('poolFxSave','保存兑换修改');}
- else{otherEdit=o.id;$('poolOtherDate').value=o.date;$('poolOtherCurrency').value=o.currency;$('poolOtherType').value=o.type;$('poolOtherAmount').value=o.amount/100;$('poolOtherNote').value=o.note; }
+ if(kind==='fx'){fxEdit=o.id;$('poolFxDate').value=o.date;updatePoolDateDisplays();$('poolDirection').value=o.direction;$('poolFxMzn').value=o.amount/100;updateFx();txt('poolFxSave','保存兑换修改');}
+ else{otherEdit=o.id;$('poolOtherDate').value=o.date;updatePoolDateDisplays();$('poolOtherCurrency').value=o.currency;$('poolOtherType').value=o.type;$('poolOtherAmount').value=o.amount/100;$('poolOtherNote').value=o.note; }
  }catch(e){alert(e.message);}});actions.append(btn);}wrap.append(actions);el.append(wrap);}
  }
 }
-function resetOp(kind){if(kind==='fx'){fxEdit=null;$('poolFxMzn').value='';$('poolFxDate').value=today();txt('poolFxSave','确认兑换');updateFx();}else{otherEdit=null;$('poolOtherAmount').value='';$('poolOtherDate').value=today();$('poolOtherNote').value='';}}
+function resetOp(kind){if(kind==='fx'){fxEdit=null;$('poolFxMzn').value='';$('poolFxDate').value=today();updatePoolDateDisplays();txt('poolFxSave','确认兑换');updateFx();}else{otherEdit=null;$('poolOtherAmount').value='';$('poolOtherDate').value=today();updatePoolDateDisplays();$('poolOtherNote').value='';}}
 function history(rows){
  const el=$('poolHistory');el.replaceChildren();txt('poolHistoryCount',state.closes.length+' 个月');
  if(!state.closes.length){const p=document.createElement('p');p.textContent='首次盘点结算后自动保存历史记录。';el.append(p);return;}
@@ -149,7 +156,7 @@ function init(){
  start.addEventListener('change',updateStart);for(const c of CS)$('poolStart'+c).addEventListener('input',updateStart);updateStart();
  $('poolSetup').addEventListener('submit',e=>{e.preventDefault();try{if(state||!validMonth(start.value))throw Error('资金池已建立或月份无效。');const opening=readVec('poolStart');if(!confirm('确认 '+monthText(start.value)+'1日三币种期初，折合 '+money(total(opening))+'？'))return;save({version:2,startMonth:start.value,opening,closes:[],ops:[]});selected=openMonth();paint();}catch(e){alert(e.message);}});
  $('poolPrev').onclick=()=>{if(state&&selected>state.startMonth){selected=shift(selected,-1);paint();}};$('poolNext').onclick=()=>{if(state&&selected<openMonth()){selected=shift(selected,1);paint();}};
- resetOp('fx');resetOp('other');$('poolDirection').addEventListener('change',updateFx);$('poolFxMzn').addEventListener('input',updateFx);
+ resetOp('fx');resetOp('other');for(const id of ['poolFxDate','poolOtherDate']){ $(id).addEventListener('input',updatePoolDateDisplays);$(id).addEventListener('change',updatePoolDateDisplays); }$('poolDirection').addEventListener('change',updateFx);$('poolFxMzn').addEventListener('input',updateFx);
  $('poolExchangeForm').addEventListener('submit',e=>{e.preventDefault();try{const a=parse($('poolFxMzn').value);addOp({id:fxEdit||uid(),kind:'fx',date:$('poolFxDate').value,direction:$('poolDirection').value,amount:a},fxEdit);resetOp('fx');}catch(e){alert(e.message);}});
  $('poolOtherForm').addEventListener('submit',e=>{e.preventDefault();try{addOp({id:otherEdit||uid(),kind:'other',date:$('poolOtherDate').value,currency:$('poolOtherCurrency').value,type:$('poolOtherType').value,amount:parse($('poolOtherAmount').value),note:$('poolOtherNote').value.trim()},otherEdit);resetOp('other');}catch(e){alert(e.message);}});
  for(const c of CS)$('poolActual'+c).addEventListener('input',()=>{$('poolConfirm').checked=false;updatePreview();});

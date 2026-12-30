@@ -16,3 +16,35 @@
 .pool-opening-actions button{width:100%;min-width:0;min-height:44px;margin:0}
 .pool-view .panel .pool-opening-notice{color:#077d68;font-weight:600;margin:12px 0 0;font-size:13px}
 .pool-view .panel .pool-opening-error{color:#9d3546;background:#fff4f4;border-radius:10px;padding:10px;font-size:13px}
+
+/* V0.3.6.4: the visible date border belongs to a regular, clipped CSS box.
+   All controls in these two forms share the same border-box geometry. */
+.pool-view .pool-exchange .field,.pool-view .pool-other .field{
+  display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+}
+.pool-view :is(.pool-exchange,.pool-other) .field> :is(input,select,.pool-date-control){
+  display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+  height:48px;min-height:48px;max-height:48px;
+  margin:9px 0 0;padding:0 12px;
+  border:1px solid #dce4ef;border-radius:12px;background:#fff;
+  color:#162849;font-size:16px;line-height:1.25;
+}
+.pool-view :is(.pool-exchange,.pool-other) .field>.pool-date-control{
+  position:relative;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;overflow:hidden;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.pool-date-display{
+  display:block;min-width:0;flex:1 1 0;overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;text-align:left;font-weight:400;pointer-events:none;
+}
+.pool-date-display.is-placeholder{color:#9aa4b4}
+.pool-date-calendar{width:18px;height:18px;flex:0 0 18px;color:#7893b6;pointer-events:none}
+.pool-view .field .pool-date-control>input[type=date]{
+  position:absolute;inset:0;z-index:2;display:block;
+  box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:100%;min-height:0;max-height:100%;
+  margin:0;padding:0;border:0;border-radius:0;outline:0;box-shadow:none!important;
+  background:transparent;color:transparent;opacity:0;
+  -webkit-appearance:auto;appearance:auto;cursor:pointer;
+}
+.pool-view .pool-date-control:focus-within{border-color:#3e87e5;box-shadow:0 0 0 3px #dbebff}
