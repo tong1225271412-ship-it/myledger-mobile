@@ -28,3 +28,11 @@
 .rc-payment{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 0;color:#55718d;font-size:12px;border-top:1px dashed #dce6f0}.rc-payment span{min-width:0;overflow-wrap:anywhere}
 .rc-view .pool-line span{flex:0 1 auto}.rc-view .pool-line strong{overflow-wrap:anywhere}
 @media(max-width:680px){.rc-filters{gap:8px}.rc-hero .pool-hero-grid{gap:8px}.rc-view .pool-heading h1{font-size:25px}}
+
+/* V0.4.1: fourth income category is actual receipt, visually distinct from receivable assets. */
+.rc-historical-summary{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:8px;padding:14px 0 2px;border-top:1px solid #eaf0f7;color:#183052}
+.rc-historical-summary div{min-width:0;border-left:3px solid #8293b8;padding-left:10px}
+.rc-historical-summary div strong{display:block;font-size:14px;overflow-wrap:anywhere;line-height:1.4}
+.rc-historical-summary small{display:block;color:#6e829b;font-size:11px;margin-top:4px;line-height:1.5}
+.rc-historical-summary>strong{text-align:right;overflow-wrap:anywhere;font-size:14px;font-variant-numeric:tabular-nums}
+#rcHistoricalForm .pool-section-title h2{line-height:1.4;overflow-wrap:anywhere;min-width:0}
