@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="./pool.css?v=0.3.6.4">
   <link rel="stylesheet" href="./housing.css?v=0.3.6.2">
   <link rel="stylesheet" href="./privacy.css?v=0.3.8">
-  <title>VASCONTA · 瓦斯科的账本 V0.3.8</title>
+  <link rel="stylesheet" href="./receivables.css?v=0.4.0">
+  <title>VASCONTA · 瓦斯科的账本 V0.4.0</title>
   <script>try{if(localStorage.getItem("vasconta-privacy-v1")!==null)document.documentElement.classList.add("vc-protected")}catch(e){document.documentElement.classList.add("vc-protected")}</script>
   <style>html.vc-protected .app-shell,html.vc-protected #vascontaSplash,html.vc-protected #toast{visibility:hidden!important;opacity:0!important;pointer-events:none!important}html.vc-protected #vcPrivacyGate{display:flex!important}</style>
 </head>
@@ -45,6 +46,7 @@
         <button type="button" data-view="analytics">▥ <span>财务分析</span></button>
         <button type="button" data-view="pool">◈ <span>统一资金池</span></button>
         <button type="button" data-view="wealth">◇ <span>资产管理</span></button>
+        <button type="button" data-view="receivables">▤ <span>应收账款</span></button>
         <button type="button" data-view="overseas">◎ <span>海外反预算</span></button>
         <button type="button" data-view="data">⇄ <span>同步与备份</span></button>
       </nav>
@@ -54,9 +56,10 @@
       <section class="view active" id="home" aria-label="首页">
         <div class="headline"><div><div class="eyebrow">VASCONTA · 瓦斯科的账本</div><h1>记好每一笔，<br>生活更清晰。</h1></div><span class="date-chip" id="todayBadge"></span></div>
         <div class="hero-card"><div class="hero-label">本周净消费 <span>周一至周日</span></div><div class="hero-amount" id="weekSpend">¥0.00</div><div class="hero-footer"><span id="weekPeriod"></span><span id="weekComparison">本周数据</span></div><span class="hero-shape hero-shape-one"></span><span class="hero-shape hero-shape-two"></span></div>
-        <div class="stat-grid"><div class="small-stat"><div class="stat-heading"><span class="stat-icon blue">↗</span> 本月支出</div><strong id="monthSpend">¥0.00</strong><span>不含内部转账</span></div><div class="small-stat"><div class="stat-heading"><span class="stat-icon green">↘</span> 本月收入</div><strong id="monthIncome">¥0.00</strong><span>退款另行抵扣支出</span></div></div>
+        <div class="stat-grid"><div class="small-stat"><div class="stat-heading"><span class="stat-icon blue">↗</span> 本月支出</div><strong id="monthSpend">¥0.00</strong><span>不含内部转账</span></div><div class="small-stat"><div class="stat-heading"><span class="stat-icon green">↘</span> 本月实际收入</div><strong id="monthIncome">¥0.00</strong><span>含应收到账，人民币折算</span></div></div>
         <button class="pool-home-entry" type="button" data-view="pool"><span><small>统一资金池 · 账面总额</small><strong id="poolHomeValue">尚未初始化</strong><small id="poolHomeNote">录入期初资金，开始月度结算</small></span><span class="pool-home-arrow" aria-hidden="true">›</span></button>
         <button class="pool-home-entry wealth-home-entry" type="button" data-view="wealth"><span><small>资产管理 · 个人净资产</small><strong id="wealthHomeValue">尚未建立资产档案</strong><small id="wealthHomeNote">房产 · 公积金 · 房贷</small></span><span class="pool-home-arrow" aria-hidden="true">›</span></button>
+        <button class="pool-home-entry rc-home-entry" type="button" data-view="receivables"><span><small>应收账款 · 尚未发放</small><strong id="rcHome">¥0.00</strong><small id="rcHomeNote">预发工资 · 绩效奖金 · 出差补助</small></span><span class="pool-home-arrow" aria-hidden="true">›</span></button>
         <div class="panel vas-home-budget">
           <div class="vas-home-budget-title"><h2>本月模拟消费税预算</h2><span id="homeTaxStart">2026年12月1日生效</span></div>
           <div class="vas-home-budget-grid"><div><small>当月预算上限</small><strong id="homeRollingBudget">尚未启用</strong></div><div><small>当月冻结税款</small><strong id="homeFrozenTax">—</strong></div><div><small>本月剩余额度</small><strong id="homeBudgetRemain">—</strong></div></div>
@@ -69,10 +72,11 @@
 
       <section class="view" id="record" aria-label="记一笔">
         <div class="page-heading"><div class="eyebrow">快速记录</div><h1 id="recordHeading">记一笔</h1><p>账目先保存在本机；启用云同步后，联网时自动同步。</p></div>
+        <button class="soft-btn rc-record-link" type="button" data-view="receivables">工资、绩效及出差补助 → 应收账款</button>
         <form class="panel entry-form" id="entryForm">
           <div class="type-tabs" role="group" aria-label="收支类型">
             <button type="button" data-type="expense" class="type-tab selected">支出</button>
-            <button type="button" data-type="income" class="type-tab">收入</button>
+            <button type="button" data-type="income" class="type-tab" id="legacyIncomeTab" hidden>历史收入</button>
             <button type="button" data-type="refund" class="type-tab">退款</button>
             <button type="button" data-type="transfer" class="type-tab">转账</button>
           </div>
@@ -94,7 +98,7 @@
       </section>
 
       <section class="view" id="history" aria-label="流水">
-        <div class="page-heading"><div class="eyebrow">我的账单</div><h1>流水明细</h1><p>点击记录可编辑，右侧按钮可删除。</p></div>
+        <div class="page-heading"><div class="eyebrow">我的账单</div><h1>流水明细</h1><p>普通流水可编辑；应收到账流水请在应收账款中核销或撤销。</p></div>
         <div class="panel"><div class="filters"><label class="field">时间范围<select id="historyRange"><option value="all">全部记录</option><option value="month">本月</option><option value="week">本周</option></select></label><label class="field">收支类型<select id="historyType"><option value="all">全部类型</option><option value="expense">支出</option><option value="income">收入</option><option value="refund">退款</option><option value="transfer">转账</option></select></label></div><div class="summary-row"><span id="recordCount">0 笔记录</span><strong id="historyNet">净消费 ¥0.00</strong></div><div id="historyList" class="history-list"></div></div>
       </section>
 
@@ -103,7 +107,7 @@
         <div class="analytics-head">
           <div class="analytics-head-copy">
             <div class="analytics-kicker">VASCONTA / INSIGHTS</div>
-            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.3.8 · 12月税制不变</span></div>
+            <div class="analytics-head-title"><h1>财务分析中心</h1><span class="analytics-version">V0.4.0 · 12月税制不变</span></div>
             <p>看清每一笔支出的去向，也看见生活习惯的变化。</p>
           </div>
           <div class="analytics-aura" aria-hidden="true"></div>
@@ -210,7 +214,7 @@
           <div class="panel"><h2>住宿费暂估</h2><p id="ovHotelDaily"></p><div class="ov-remain"><small>累计暂估（不占个人反预算）</small><strong id="ovHotelEstimate"></strong></div><p>退房后录入实际支付金额及财务核定报销金额。仅经财务确认的真实差额计入最终收益，暂估不是报销凭证。</p>
             </div>
           <div class="panel" id="ovSpecialPanel"><div class="panel-title"><h2>专项报销费用</h2></div><p>签证、机票等一次性公务垫付，可在出发前记账。不摊销、不占反预算、不计税。</p><div id="ovSpecialTotals" class="ov-kpis"></div><p id="ovSpecialHint"></p><div id="ovSpecialList"></div><details id="ovSpecialDetails"><summary>＋ 新增专项费用</summary><form id="ovSpecialForm"><label class="pool-check"><input type="checkbox" id="ovSpecialPersonal" checked><span>个人资金垫付（按原币同步扣减资金池）</span></label><label class="field">费用名称<input id="ovSpecialName" maxlength="100" placeholder="例如：签证办理费" required></label><div class="ov-grid"><label class="field">支付日期<input id="ovSpecialDate" type="date" required></label><label class="field">支付币种<select id="ovSpecialCurrency"><option value="CNY">CNY 人民币</option><option value="USD">USD 美元</option><option value="MZN">MZN 梅蒂卡尔</option></select></label></div><label class="field">实际支付金额<input id="ovSpecialAmount" type="number" min="0.01" max="1000000000" step="0.01" inputmode="decimal" required></label><div class="ov-row"><span>计划美元成本</span><strong id="ovSpecialPreview">—</strong></div><label class="field">财务核定报销金额（CNY，未核定留空）<input id="ovSpecialApproved" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" placeholder="待核定；拒绝报销填0"></label><label class="field">实际到账报销金额（CNY）<input id="ovSpecialReceived" type="number" min="0" max="1000000000" step="0.01" value="0" required></label><label class="field">备注<input id="ovSpecialNote" maxlength="300" placeholder="凭证、报销说明等"></label><p>核定金额按财务最终确认的人民币填写，包含相应报销汇率；请勿再把同一汇差填入其他调差。</p><div class="form-actions"><button id="ovSpecialSave" class="primary-btn" type="submit">保存专项费用</button><button id="ovSpecialCancel" class="soft-btn" type="button">取消</button></div></form></details></div>
-          <form class="panel" id="ovCashForm"><div class="panel-title"><h2>项目实际资金回收 / 住宿付款</h2></div><p>只录入实际到账的报销、补助，或实际自付住宿款；核定金额不等于到账。专项费用的累计到账字段不带日期，资金池以这里的实际到账记录为准。不要重复录入已在海外日常消费/专项垫付记录的支出。项目决算仍沿用原计划及财务汇率。</p><div class="ov-grid"><label class="field">日期<input id="ovCashDate" type="date" required></label><label class="field">实际资金事项<select id="ovCashType"><option value="receipt">实际报销及补助到账</option><option value="hotel">实际个人住宿付款</option></select></label></div><div class="ov-grid"><label class="field">币种<select id="ovCashCurrency"><option value="CNY">人民币 CNY</option><option value="MZN">梅蒂卡尔 MZN</option><option value="USD">美元 USD</option></select></label><label class="field">金额<input type="number" id="ovCashAmount" min="0.01" step="0.01" required></label></div><label class="field">备注<input id="ovCashNote" maxlength="100" placeholder="例如：1月差旅报销实际到账"></label><div class="form-actions"><button type="submit" id="ovCashSave" class="primary-btn">保存实际资金流水</button><button type="button" id="ovCashCancel" class="soft-btn">清空</button></div><div id="ovCashSummary" class="ov-kpis"></div><div id="ovCashList"></div></form>
+          <form class="panel" id="ovCashForm"><div class="panel-title"><h2>项目实际资金回收 / 住宿付款</h2></div><p>已在应收账款核销的收入不要在此重复录入。其他实际到账的报销、补助或自付住宿款可在此记录；核定金额不等于到账。专项费用的累计到账字段不带日期，未通过应收核销的专项款项仍以这里的实际到账记录为准。不要重复录入已在海外日常消费/专项垫付记录的支出。项目决算仍沿用原计划及财务汇率。</p><div class="ov-grid"><label class="field">日期<input id="ovCashDate" type="date" required></label><label class="field">实际资金事项<select id="ovCashType"><option value="receipt">实际报销及补助到账</option><option value="hotel">实际个人住宿付款</option></select></label></div><div class="ov-grid"><label class="field">币种<select id="ovCashCurrency"><option value="CNY">人民币 CNY</option><option value="MZN">梅蒂卡尔 MZN</option><option value="USD">美元 USD</option></select></label><label class="field">金额<input type="number" id="ovCashAmount" min="0.01" step="0.01" required></label></div><label class="field">备注<input id="ovCashNote" maxlength="100" placeholder="例如：1月差旅报销实际到账"></label><div class="form-actions"><button type="submit" id="ovCashSave" class="primary-btn">保存实际资金流水</button><button type="button" id="ovCashCancel" class="soft-btn">清空</button></div><div id="ovCashSummary" class="ov-kpis"></div><div id="ovCashList"></div></form>
           <form class="panel" id="ovSettleForm"><details><summary>出差决算 · 期末调差</summary><p>请先将结束日期改为实际结束日，并确认补助、住宿及全部专项费用报销金额。所有调差均不计税，不修改历史消费。</p><div class="ov-grid"><label class="field">核定全额补助天数<input id="ovSettleDay" type="number" min="0" step="1" required></label><label class="field">实际住宿晚数<input id="ovSettleNights" type="number" min="0" max="730" step="1" required></label></div><div class="ov-grid"><label class="field">实际支付房费 MZN<input id="ovPaid" type="number" min="0" step="0.01" required></label><label class="field">财务核定可报销房费 MZN<input id="ovApproved" type="number" min="0" step="0.01" required></label></div><p>实际支付应如实扣除折扣；不能仅凭折前票面金额确认收益。</p><div class="ov-grid"><label class="field">集团 1 USD = CNY<input id="ovGroupCny" type="number" min="0.000001" step="any" required></label><label class="field">集团 1 USD = MZN<input id="ovGroupMzn" type="number" min="0.000001" step="any" required></label></div><label class="field">其他实际成本调差（CNY，正值增加收益）<input id="ovCostAdj" type="number" step="0.01" value="0" required></label><p>如有实际换汇或其他核定成本差额，按凭证填写一次；无差额填0，避免重复核算。</p><div id="ovSettlementPreview" class="ov-remain"></div><label class="ov-check"><input type="checkbox" id="ovConfirm" required> 我确认实际支付、集团汇率及财务核定报销金额真实有效。</label><div class="form-actions"><button class="primary-btn" type="submit">确认决算并结束任务</button></div></details></form>
           <div class="panel" id="ovFinal" hidden></div>
         </div>
@@ -219,6 +223,7 @@
 
       <section class="view pool-view" id="pool" aria-label="统一资金池">
         <div class="pool-heading"><div><div class="eyebrow">VASCONTA / WEALTH</div><h1>统一资金池</h1><p>原币记账，人民币统一展示。</p></div><button type="button" class="soft-btn wealth-nav-link" data-view="wealth">资产管理 ›</button></div>
+        <button class="soft-btn rc-record-link" type="button" data-view="receivables">应收账款管理 ›</button>
         <div id="poolError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel pool-setup" id="poolSetup" hidden>
           <div class="pool-section-title"><h2>建立期初余额</h2><span>首次盘点</span></div>
@@ -266,7 +271,7 @@
             </form>
             <form class="panel pool-other" id="poolOtherForm">
               <div class="pool-section-title"><h2>其他资金收支</h2><span>非海外项目</span></div>
-              <p>普通人民币收支使用原记账页；这里可记录不属于出差项目的外币收支。</p>
+              <p>工资、绩效及出差补助请使用应收账款；普通人民币支出使用记账页；这里可记录不属于出差项目的外币收支。</p>
               <div class="pool-form-grid"><label class="field">日期<span class="pool-date-control"><span class="pool-date-display" id="poolOtherDateDisplay" aria-hidden="true">选择日期</span><svg class="pool-date-calendar" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><input type="date" id="poolOtherDate" required aria-label="日期"></span></label><label class="field">币种<select id="poolOtherCurrency"><option value="USD">美元 USD</option><option value="MZN">梅蒂卡尔 MZN</option></select></label></div>
               <div class="pool-form-grid"><label class="field">类型<select id="poolOtherType"><option value="income">收入</option><option value="expense">支出</option></select></label><label class="field">原币金额<input id="poolOtherAmount" inputmode="decimal" required placeholder="0.00"></label></div>
               <label class="field">备注<input id="poolOtherNote" maxlength="100" placeholder="选填"></label><button class="primary-btn pool-wide" type="submit">保存原币收支</button>
@@ -282,7 +287,7 @@
               <div class="pool-line"><span>累计退款</span><strong id="poolFlowRefund" class="pool-positive">—</strong></div>
               <div class="pool-line"><span>其中海外个人支出</span><strong id="poolOverseasSpend">—</strong></div><div class="pool-line"><span>其中房贷现金补足</span><strong id="poolHousingSpend">—</strong></div>
               <div class="pool-line pool-total"><span>预计期末余额</span><strong id="poolExpected">—</strong></div>
-              <button class="soft-btn pool-wide" type="button" data-view="record">记一笔国内收支</button><button class="soft-btn pool-wide" type="button" data-view="overseas">进入海外项目</button>
+              <button class="soft-btn pool-wide" type="button" data-view="record">记一笔国内支出</button><button class="soft-btn pool-wide" type="button" data-view="overseas">进入海外项目</button>
             </div>
             <form class="panel pool-close" id="poolCloseForm">
               <div class="pool-section-title"><h2>月度盘点</h2><span id="poolCloseBadge"></span></div>
@@ -295,11 +300,11 @@
           </div>
           <div class="panel pool-history"><div class="pool-section-title"><h2>月度结算记录</h2><span id="poolHistoryCount"></span></div><div id="poolHistory"></div></div>
         </div>
-        <div class="panel pool-backup"><div class="pool-section-title"><h2>资金池备份</h2><span>本机独立保存</span></div><p>国内流水按人民币汇总，海外个人支付按原币自动扣减。不要重复记录。资金池盘点、兑换及其他外币流水不参与 Firebase 云同步，请分别备份资金池、国内及海外数据。</p><div class="pool-backup-actions"><button type="button" id="poolExport" class="soft-btn">导出资金池 JSON</button><label class="file-btn secondary">恢复资金池 JSON<input type="file" id="poolImport" accept=".json,application/json" hidden></label></div></div>
+        <div class="panel pool-backup"><div class="pool-section-title"><h2>资金池备份</h2><span>本机独立保存</span></div><p>国内流水按人民币汇总，应收核销按实际收款币种增加，海外个人支付按原币自动扣减。不要重复记录。资金池盘点、兑换及其他外币流水不参与 Firebase 云同步，请分别备份资金池、国内、应收及海外数据。</p><div class="pool-backup-actions"><button type="button" id="poolExport" class="soft-btn">导出资金池 JSON</button><label class="file-btn secondary">恢复资金池 JSON<input type="file" id="poolImport" accept=".json,application/json" hidden></label></div></div>
       </section>
 
       <section class="view wealth-view" id="wealth" aria-label="资产管理">
-        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金与房贷自动联动。</p></div><span class="pool-currency">V0.3.8 · CNY</span></div>
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / ASSETS</div><h1>资产管理</h1><p>房产、公积金、房贷与应收账款自动联动。</p></div><span class="pool-currency">V0.4.0 · CNY</span></div>
         <div id="wealthError" class="panel pool-alert" hidden role="alert"></div>
         <form class="panel wealth-setup" id="wealthSetup" hidden>
           <div class="pool-section-title"><h2>建立资产档案</h2><span>一次性初始化</span></div>
@@ -319,6 +324,7 @@
             <button class="wealth-mini" type="button" id="wShowPool"><span class="wealth-icon">¥</span><span>统一资金池<small>固定汇率折算</small></span><strong id="wCash">—</strong></button>
             <div class="wealth-mini"><span class="wealth-icon home">⌂</span><span>房产资产<small>历史成本</small></span><strong id="wProperty">—</strong></div>
             <div class="wealth-mini"><span class="wealth-icon fund">＋</span><span>住房公积金<small>专用资产</small></span><strong id="wFundBalance">—</strong></div>
+            <button class="wealth-mini" type="button" data-view="receivables"><span class="wealth-icon fund">账</span><span>应收账款<small>已确认尚未收款</small></span><strong id="wReceivable">—</strong></button>
             <div class="wealth-mini"><span class="wealth-icon debt">−</span><span>剩余公积金贷款<small>等额本金</small></span><strong id="wDebt">—</strong></div>
           </div>
           <div id="wPending" class="panel wealth-warning" hidden></div>
@@ -335,6 +341,41 @@
           <details class="panel wealth-corrections" id="wCorrectPanel"><summary>更正实际还款 / 缴存</summary><form id="wCorrectForm"><p>如银行实际扣款或缴存金额不同，可按月份更正；后续月度余额及资金池自动重算。</p><div class="wealth-form-grid"><label class="field">月份<select id="wCorrectMonth" class="wealth-month-select" required aria-label="月份"><option value="">选择月份</option></select></label><label class="field">事项<select id="wCorrectKind"><option value="loan">16日房贷还款</option><option value="deposit">28日实际缴存</option></select></label></div><div id="wCorrectLoan"><div class="wealth-form-grid"><label class="field">实际本金（元）<input id="wCorrectPrincipal" inputmode="decimal"></label><label class="field">实际利息（元）<input id="wCorrectInterest" inputmode="decimal"></label><label class="field">实际公积金扣款（元）<input id="wCorrectFund" inputmode="decimal"></label></div></div><div id="wCorrectDeposit" hidden><label class="field">实际缴存合计（元）<input id="wCorrectAmount" inputmode="decimal"></label></div><div class="form-actions"><button type="submit" class="primary-btn">保存更正</button><button type="button" id="wCorrectReset" class="soft-btn">恢复自动计算</button></div></form></details>
         </div>
         <div class="panel pool-backup"><div class="pool-section-title"><h2>资产档案备份</h2><span>本机独立保存</span></div><p>可导入私有初始档案或本模块备份。资产数据不上传 Firebase；请与资金池及海外数据分别备份。</p><div class="pool-backup-actions"><button type="button" id="wExport" class="soft-btn">导出资产 JSON</button><label class="file-btn secondary">导入资产 JSON<input type="file" id="wImport" accept=".json,application/json" hidden></label></div></div>
+      </section>
+
+
+      <section class="view pool-view rc-view" id="receivables" aria-label="应收账款">
+        <div class="pool-heading"><div><div class="eyebrow">VASCONTA / RECEIVABLES</div><h1>应收账款</h1><p>确认应收，到账核销，自动联动资金池。</p></div><span class="pool-currency">CNY</span></div>
+        <div id="rcError" class="panel pool-alert" hidden role="alert"></div>
+        <div class="pool-hero rc-hero"><div class="pool-hero-top"><span>尚未收回 · 人民币</span><span class="pool-live-dot"></span></div><strong id="rcTotal" class="pool-hero-number">¥0.00</strong><p id="rcCount">0 笔待收款</p><div class="pool-hero-grid"><div><small>累计确认应收</small><strong id="rcConfirmed">¥0.00</strong></div><div><small>累计已核销</small><strong id="rcReceived">¥0.00</strong></div></div></div>
+        <div class="panel"><div class="pool-section-title"><h2>应收分类</h2><span>未到账金额</span></div><div id="rcCategories"></div></div>
+        <button class="primary-btn pool-wide" id="rcNew" type="button">＋ 确认一笔应收</button>
+        <form class="panel rc-form" id="rcForm" hidden>
+          <div class="pool-section-title"><h2 id="rcFormTitle">确认应收账款</h2><span>不增加现金</span></div>
+          <label class="field">应收类别<select id="rcCategory"><option value="salary">预发工资</option><option value="bonus">绩效奖金</option><option value="travel">出差补助</option></select></label>
+          <label class="field"><span id="rcPeriodLabel">所属月份</span><input id="rcPeriod" maxlength="100" required placeholder="例如：2027年1月"></label>
+          <label class="field">确认日期<span class="rc-date-control"><span id="rcDateDisplay" class="rc-date-display" aria-hidden="true">选择日期</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><input id="rcDate" type="date" required aria-label="日期"></span></label>
+          <label class="field">应收金额（人民币）<input id="rcAmount" inputmode="decimal" required placeholder="0.00"></label>
+          <label class="field">备注<input id="rcNote" maxlength="200" placeholder="选填"></label>
+          <p>历史欠款可直接录入尚未收回的金额；已在旧流水记录的收入不要再次核销。</p>
+          <div class="rc-actions"><button class="soft-btn" id="rcCancel" type="button">取消</button><button class="primary-btn" type="submit">保存应收</button></div>
+        </form>
+        <form class="panel rc-form" id="rcReceiptForm" hidden>
+          <div class="pool-section-title"><h2>确认实际到账</h2><span id="rcReceiptCount"></span></div>
+          <p id="rcReceiptTarget"></p>
+          <div class="pool-line"><span>待核销金额</span><strong id="rcDue">—</strong></div>
+          <label class="field">到账日期<span class="rc-date-control"><span id="rcReceiptDateDisplay" class="rc-date-display" aria-hidden="true">选择日期</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><input id="rcReceiptDate" type="date" required aria-label="日期"></span></label>
+          <label class="field">实际到账币种<select id="rcCurrency"><option value="CNY">人民币 CNY</option><option value="USD">美元 USD</option><option value="MZN">梅蒂卡尔 MZN</option></select></label>
+          <label class="field">实际到账原币金额<input id="rcReceiptAmount" inputmode="decimal" required></label>
+          <div class="pool-line"><span>本次核销（CNY）</span><strong id="rcReceiptPreview">—</strong></div>
+          <p>按资金池固定汇率折算。确认后自动生成收入流水，不得在海外或资金池重复登记。</p>
+          <div class="rc-actions"><button class="soft-btn" id="rcReceiptCancel" type="button">取消</button><button class="primary-btn" id="rcReceiptSave" type="submit">确认到账</button></div>
+        </form>
+        <div class="panel"><div class="pool-section-title"><h2>应收明细</h2><span id="rcListCount"></span></div>
+          <div class="rc-filters"><label class="field">类别<select id="rcFilter"><option value="all">全部类别</option><option value="salary">预发工资</option><option value="bonus">绩效奖金</option><option value="travel">出差补助</option></select></label><label class="field">状态<select id="rcStatus"><option value="open">尚未结清</option><option value="all">全部记录</option><option value="paid">已发放</option></select></label></div>
+          <div class="rc-batch"><span id="rcSelected">已选 0 笔</span><button class="soft-btn" type="button" id="rcBatch" disabled>批量到账</button></div><div id="rcList"></div>
+        </div>
+        <div class="panel pool-backup"><div class="pool-section-title"><h2>应收账款备份</h2><span>本机保存</span></div><p>独立 JSON 备份包含应收及核销明细。请与资金池、资产、海外和国内账目一起备份；不参与 Firebase 云同步。</p><div class="pool-backup-actions"><button class="soft-btn" id="rcExport" type="button">导出应收 JSON</button><label class="file-btn secondary">恢复应收 JSON<input id="rcImport" type="file" accept=".json,application/json" hidden></label></div></div>
       </section>
 
       <section class="view" id="data" aria-label="备份与交换">
@@ -424,7 +465,7 @@
         </form>
         <p id="vcGateError" class="vc-error" role="alert" hidden></p>
       </div>
-      <p class="vc-gate-foot">V0.3.8 · 离线应用锁</p>
+      <p class="vc-gate-foot">V0.4.0 · 离线应用锁</p>
     </div>
   </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -432,10 +473,11 @@
   <script defer src="./privacy.js?v=0.3.8"></script>
   <script defer src="./splash.js?v=0.1.6"></script>
   <script defer src="./tax.js?v=0.2.1"></script>
-  <script defer src="./app.js?v=0.3.6"></script>
-  <script defer src="./housing.js?v=0.3.6.2"></script>
-  <script defer src="./pool.js?v=0.3.6.4"></script>
-  <script defer src="./analytics.js?v=0.2.1"></script>
+  <script defer src="./receivables.js?v=0.4.0"></script>
+  <script defer src="./app.js?v=0.4.0"></script>
+  <script defer src="./housing.js?v=0.4.0"></script>
+  <script defer src="./pool.js?v=0.4.0"></script>
+  <script defer src="./analytics.js?v=0.4.0"></script>
   <script defer src="./overseas.js?v=0.3.5"></script>
   <script type="module" src="./cloud.js?v=0.3.2"></script>
 </body>

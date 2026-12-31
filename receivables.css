@@ -1,0 +1,30 @@
+.rc-view{min-width:0}.rc-view [hidden],#legacyIncomeTab[hidden]{display:none!important}
+.rc-home-entry{background:linear-gradient(110deg,#fff,#f0f9f7);border-color:#d5eae6}
+.rc-record-link{display:block;width:100%;margin:0 0 12px;text-align:center;color:#1769aa;background:#edf6ff}
+#entryForm .type-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#entryForm .type-tabs:has(#legacyIncomeTab:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+.rc-view .field{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%}
+.rc-view .field> :is(input,select,.rc-date-control){box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;height:48px;min-height:48px;max-height:48px;margin:9px 0 0;padding:0 12px;border:1px solid #dce4ef;border-radius:12px;background:#fff;color:#162849;font-size:16px;line-height:1.25}
+.rc-view .field>.rc-date-control{display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;gap:8px}
+.rc-date-display{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;pointer-events:none}
+.rc-date-control svg{width:18px;height:18px;flex:none;color:#7893b6;pointer-events:none}
+.rc-view .rc-date-control input[type=date]{position:absolute;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;max-width:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer;background:transparent}
+.rc-date-control:focus-within{border-color:#3e87e5;box-shadow:0 0 0 3px #dbebff}
+.rc-filters,.rc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rc-actions{grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin-top:14px}
+.rc-actions>*{width:100%;min-width:0;margin:0;padding:12px 8px}
+.rc-category{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eaf0f7;color:#183052;font-size:14px}
+.rc-category:last-child{border:0}.rc-dot{width:10px;height:10px;border-radius:50%;background:#2176d2}.rc-category:nth-child(2) .rc-dot{background:#14b8a6}.rc-category:nth-child(3) .rc-dot{background:#e5a23c}
+.rc-category strong{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rc-batch{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#647e9b;font-size:12px;padding:6px 0 12px}.rc-batch button{min-height:40px;padding:8px 12px}
+.rc-item{min-width:0;border-top:1px solid #e8eff7;padding:15px 0}
+.rc-item-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.rc-item-head strong{display:block;font-size:15px;color:#183052;overflow-wrap:anywhere}
+.rc-item-head small,.rc-meta{display:block;color:#6e829b;font-size:12px;line-height:1.6;margin-top:4px;overflow-wrap:anywhere}
+.rc-badge{font-size:11px;border-radius:20px;background:#fff3df;color:#986217;padding:5px 9px;white-space:nowrap}.rc-badge.paid{background:#e2f8ef;color:#087b60}
+.rc-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#f1f6fb;border-radius:12px;padding:12px;margin:10px 0}
+.rc-amounts small{display:block;color:#6c819a;font-size:11px}.rc-amounts strong{display:block;color:#183052;font-size:16px;margin-top:3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rc-item-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rc-item-actions button,.rc-payment button{font-size:12px;min-height:40px;padding:8px 12px}
+.rc-item-actions label{display:flex;align-items:center;gap:5px;color:#647e9b;font-size:12px;margin-left:auto}.rc-item-actions input{width:18px;height:18px;accent-color:#1676d2}
+.rc-payment{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 0;color:#55718d;font-size:12px;border-top:1px dashed #dce6f0}.rc-payment span{min-width:0;overflow-wrap:anywhere}
+.rc-view .pool-line span{flex:0 1 auto}.rc-view .pool-line strong{overflow-wrap:anywhere}
+@media(max-width:680px){.rc-filters{gap:8px}.rc-hero .pool-hero-grid{gap:8px}.rc-view .pool-heading h1{font-size:25px}}

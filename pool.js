@@ -43,6 +43,8 @@ function projectRows(){
  catch(e){fundingError=e.message;}
  try{if(!window.VascontaHousing)throw Error('资产模块未加载');rows=[...rows,...window.VascontaHousing.getRows()];assetPending=window.VascontaHousing.status();}
  catch(e){fundingError=[fundingError,e.message].filter(Boolean).join('；');}
+ try{if(window.VascontaReceivables)rows=[...rows,...window.VascontaReceivables.getRows()];}
+ catch(e){fundingError=[fundingError,e.message].filter(Boolean).join('；');}
  return rows;
 }
 function flow(m,overseas){
@@ -56,7 +58,7 @@ function flow(m,overseas){
 function liveBalance(rows){
  const open=openMonth(),now=todayMonth(),home=details(open,rows);let live=home.expected;
  for(let m=shift(open,1);m<=now;m=shift(m,1)){const f=flow(m,rows);live=plus(sub(plus(live,f.income),f.expense),plus(f.refund,f.fx));}
- return {initialized:true,total:total(live),balances:live,incomplete:!!fundingError||!!assetPending||!ledgerReady};
+ return {initialized:true,startMonth:state.startMonth,closedThrough:state.closes.at(-1)?.month,total:total(live),balances:live,incomplete:!!fundingError||!!assetPending||!ledgerReady||state.closes.some(c=>details(c.month,rows).stale)};
 }
 function notifyAssets(){window.dispatchEvent(new Event('vasconta:pool-changed'));}
 function details(m,rows){
@@ -142,7 +144,7 @@ function paint(){
  txt('poolActualLabel',monthText(shift(selected,1))+'1日实际原币余额；逐项填写，零余额填0。');txt('poolCloseBadge',d.saved?(d.stale?'需重新核对':'已结算'):'待结算');
  const blocked=assetPending&&selected>=assetPending.date.slice(0,7);const eligible=selected<now&&ledgerReady&&!fundingError&&!blocked;
  $('poolCloseBtn').disabled=!eligible;$('poolConfirm').disabled=!eligible;txt('poolCloseBtn',d.saved?'确认更正本月结算':'确认盘点并结转');
- txt('poolCloseHint',fundingError?'请先核对海外及资产数据。':blocked?'请先补齐公积金缴存或还款更正。':!ledgerReady?'正在读取国内流水。':!eligible?'次月1日后方可确认盘点。':d.saved?'更正将影响下一月期初，后续结算需核对。':'盘点差额须排除漏记收支，人民币差额才可能归入投资收益。');
+ txt('poolCloseHint',fundingError?'请先核对海外、应收及资产数据。':blocked?'请先补齐公积金缴存或还款更正。':!ledgerReady?'正在读取国内流水。':!eligible?'次月1日后方可确认盘点。':d.saved?'更正将影响下一月期初，后续结算需核对。':'盘点差额须排除漏记收支，人民币差额才可能归入投资收益。');
  txt('poolResultNote',d.stale?'历史流水已变化，需要重新核对。':'实际原币余额减预计原币余额；按固定汇率折算。');updatePreview();listOps();history(rows);notifyAssets();
 }
 function addOp(o,edit){if(!validOp(o,state.startMonth))throw Error('请录入资金池启用后已发生的日期及有效金额；换汇须精确到人民币分（莫币金额为0.10的倍数）。');save({...state,ops:[...state.ops.filter(x=>x.id!==edit),o]});selected=openMonth();paint();if(o.date.slice(0,7)>selected)alert('流水已保存。完成此前月份盘点后，可在对应月份查看。首页总额已包含该流水。');}
@@ -176,7 +178,7 @@ function init(){
  $('poolExport').onclick=()=>{if(!state)return;const blob=new Blob([JSON.stringify({app:'VascontaFundPool',...state},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Vasconta_多币种资金池_'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
  $('poolImport').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>20*1024*1024)throw Error('文件过大。');const x=JSON.parse(await f.text());if(x.app!=='VascontaFundPool')throw Error('请选择资金池备份。');const next=validate(x);if(!confirm('恢复将替换新版资金池数据，不改变国内、海外及旧版资金池。确认？'))return;save(next,true);closeOpeningEdit();$('poolOpeningEditNotice').hidden=true;selected=openMonth();lastMonth=null;paint();}catch(e){alert('恢复失败：'+e.message);}finally{e.target.value='';}});
  window.addEventListener('storage',e=>{if(e.key===KEY){closeOpeningEdit();$('poolOpeningEditNotice').hidden=true;load();selected=null;lastMonth=null;paint();}});
- window.addEventListener('vasconta:overseas-changed',paint);window.addEventListener('vasconta:assets-changed',paint);
+ window.addEventListener('vasconta:overseas-changed',paint);window.addEventListener('vasconta:assets-changed',paint);window.addEventListener('vasconta:receivables-changed',paint);
  paint();
 }
 window.VascontaPool={getBalance(){if(!state)return {initialized:false};return liveBalance(projectRows());},render(items){records=Array.isArray(items)?items:[];ledgerReady=true;init();paint();},onViewChange(view){if(view==='pool'){init();paint();}}};

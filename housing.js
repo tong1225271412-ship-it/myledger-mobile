@@ -129,14 +129,14 @@ function paintForecast(x){
 function paint(){
  if(!ready)return;syncDateDisplays();showError(error);$('wealthSetup').hidden=!!state||!!error;$('wealthMain').hidden=!state;$('wExport').disabled=!state;
  if(!state){txt('wealthHomeValue',error?'需要核对资产档案':'尚未建立资产档案');txt('wealthHomeNote','房产 · 公积金 · 房贷');return;}
- const x=current(),p=window.VascontaPool?.getBalance?.()??null,known=state.cost+x.fund-x.remaining,full=!!p?.initialized&&!p.incomplete&&!x.blocked;
- txt('wNetLabel',full?'个人净资产 · CNY':'净资产估算（'+(!p?.initialized?'不含资金池':x.blocked||p.incomplete?'含未核对预计值':'不含资金池')+'）');putMoney('wNet',known+(p?.initialized?p.total:0));putMoney('wTotalAssets',state.cost+x.fund+(p?.initialized?p.total:0));putMoney('wTotalDebt',x.remaining);
+ const x=current(),p=window.VascontaPool?.getBalance?.()??null,receivable=window.VascontaReceivables?window.VascontaReceivables.getBalance():0,known=state.cost+x.fund-x.remaining+(receivable??0),full=receivable!==null&&!!p?.initialized&&!p.incomplete&&!x.blocked;
+ txt('wNetLabel',full?'个人净资产 · CNY':'净资产估算（'+(!p?.initialized?'不含资金池':x.blocked||p.incomplete?'含未核对预计值':'不含资金池')+'）');putMoney('wNet',known+(p?.initialized?p.total:0));putMoney('wTotalAssets',state.cost+x.fund+(receivable??0)+(p?.initialized?p.total:0));putMoney('wTotalDebt',x.remaining);
  txt('wAsOf',(today()<state.start+'-01'?state.start+'-01 期初档案':today()+' · 按规则推算')+(full?'':' · 待核对'));
- txt('wCash',p?.initialized?money(p.total):'尚未初始化');putMoney('wProperty',state.cost);putMoney('wFundBalance',x.fund);putMoney('wDebt',x.remaining);
+ txt('wCash',p?.initialized?money(p.total):'尚未初始化');txt('wReceivable',receivable===null?'待核对':money(receivable));putMoney('wProperty',state.cost);putMoney('wFundBalance',x.fund);putMoney('wDebt',x.remaining);
  putMoney('wPropertyCost',state.cost);putMoney('wEquity',state.cost-x.remaining);putMoney('wDown',state.cost-state.loan);putMoney('wOriginalDebt',state.loan);txt('wPropertyName',state.name);txt('wPropertyStatus',state.status);txt('wToggleDelivery',state.status==='待交付'?'标记为已交付':'标记为待交付');setBar('wEquityBar',(state.cost-x.remaining)*100/state.cost);
  txt('wLoanRate',(state.rateBp/100).toFixed(2)+'%');txt('wLoanCount','已还 '+x.paid+' / '+state.term+' 期');const percent=(state.loan-x.remaining)*100/state.loan;txt('wLoanPercent',percent.toFixed(2)+'% 本金');setBar('wLoanBar',percent);
  $('wPending').hidden=!x.blocked;if(x.blocked)txt('wPending',x.blocked.date+' · '+x.blocked.reason);
- txt('wealthHomeValue',money(known+(p?.initialized?p.total:0)));txt('wealthHomeNote',full?'房产 · 公积金 · 资金池 − 房贷':!p?.initialized?'资产净额（不含资金池）':'预计值 · 待核对');
+ txt('wealthHomeValue',money(known+(p?.initialized?p.total:0)));txt('wealthHomeNote',full?'房产 · 公积金 · 应收 · 资金池 − 房贷':!p?.initialized?'资产净额（不含资金池）':'预计值 · 待核对');
  paintRules();paintAdjustments();paintHistory(x);paintForecast(x);
 }
 function updateCorrection(){

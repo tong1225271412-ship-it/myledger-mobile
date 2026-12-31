@@ -1,6 +1,6 @@
-/* VASCONTA v0.3.8 - preserve origin, storage and installed app identity */
-const CACHE='myledger-mobile-vasconta-v038';
-const ASSETS=['./','./index.html','./privacy.css?v=0.3.8','./privacy.js?v=0.3.8','./face.js?v=0.3.8','./style.css?v=0.2.1','./splash.css?v=0.1.6','./splash.js?v=0.1.6','./tax.js?v=0.2.1','./app.js?v=0.3.6','./cloud.js?v=0.3.2','./analytics.js?v=0.2.1','./overseas.js?v=0.3.5','./overseas.css?v=0.3.3','./pool.js?v=0.3.6.4','./pool.css?v=0.3.6.4','./housing.js?v=0.3.6.2','./housing.css?v=0.3.6.2','./manifest.webmanifest','./assets/vasconta-splash.webp','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
+/* VASCONTA v0.4.0 - preserve origin, storage and installed app identity */
+const CACHE='myledger-mobile-vasconta-v040';
+const ASSETS=['./','./index.html','./receivables.js?v=0.4.0','./receivables.css?v=0.4.0','./privacy.css?v=0.3.8','./privacy.js?v=0.3.8','./face.js?v=0.3.8','./style.css?v=0.2.1','./splash.css?v=0.1.6','./splash.js?v=0.1.6','./tax.js?v=0.2.1','./app.js?v=0.4.0','./cloud.js?v=0.3.2','./analytics.js?v=0.4.0','./overseas.js?v=0.3.5','./overseas.css?v=0.3.3','./pool.js?v=0.4.0','./pool.css?v=0.3.6.4','./housing.js?v=0.4.0','./housing.css?v=0.3.6.2','./manifest.webmanifest','./assets/vasconta-splash.webp','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('myledger-mobile-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{

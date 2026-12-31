@@ -336,8 +336,8 @@ function setup(){
     try{localStorage.setItem(excludedKey,JSON.stringify(excluded));}catch(e){alert('排除类别设置保存失败：'+e.message);}
     render();
   });
-  render(window.MyLedgerBridge?.getRecords?.()||[]);
+  render([...(window.MyLedgerBridge?.getRecords?.()||[]),...(window.VascontaReceivables?.historyRows()||[])]);
 }
-window.MyLedgerAnalytics={render,onViewChange(view){if(view==='analytics')render(window.MyLedgerBridge?.getRecords?.()||latest);}};
+window.MyLedgerAnalytics={render,onViewChange(view){if(view==='analytics')render([...(window.MyLedgerBridge?.getRecords?.()||[]),...(window.VascontaReceivables?.historyRows()||[])]);}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
